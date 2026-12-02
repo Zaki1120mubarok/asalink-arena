@@ -10,7 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 
-const SUPPORTED_PAGES = new Set(["beranda", "tambah-soal", "pengaturan"]);
+const SUPPORTED_PAGES = new Set(["beranda", "tambah-soal", "sesi-game", "pengaturan"]);
 
 export default function Sidebar({ activePage, setActivePage }) {
   const menus = [
