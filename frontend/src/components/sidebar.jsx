@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   LayoutGrid,
@@ -14,7 +15,12 @@ export default function Sidebar({ activePage, setActivePage }) {
   const menus = [
     { id: "beranda", label: "Bank soal", icon: BookOpen },
     { id: "tambah-soal", label: "Tambah soal", icon: PlusCircle },
-    { id: "sesi-game", label: "Sesi game", icon: Gamepad2, badge: "Live" },
+    {
+      id: "sesi-game",
+      label: "Sesi game",
+      icon: Gamepad2,
+      badge: "Live",
+    },
     { id: "kelas", label: "Kelas & siswa", icon: Users },
     { id: "laporan", label: "Laporan", icon: BarChart3 },
     { id: "pengaturan", label: "Pengaturan", icon: Settings },
@@ -28,10 +34,12 @@ export default function Sidebar({ activePage, setActivePage }) {
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-arena-blue via-arena-purple to-arena-electric flex items-center justify-center shadow-electric">
             <LayoutGrid className="w-5 h-5 text-arena-black font-bold" />
           </div>
+
           <div>
             <h1 className="font-extrabold text-lg tracking-tight leading-none text-arena-white">
               ASALink <span className="text-arena-electric">Arena</span>
             </h1>
+
             <span className="text-[11px] text-slate-400 tracking-wider uppercase">
               Smartboard Host
             </span>
@@ -47,11 +55,8 @@ export default function Sidebar({ activePage, setActivePage }) {
             return (
               <button
                 key={item.id}
-                onClick={() => {
-                  if (item.id === "beranda" || item.id === "tambah-soal") {
-                    setActivePage(item.id);
-                  }
-                }}
+                type="button"
+                onClick={() => setActivePage(item.id)}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                   isActive
                     ? "bg-gradient-to-r from-arena-blue to-arena-purple text-arena-white shadow-electric border border-arena-electric/40"
@@ -61,11 +66,15 @@ export default function Sidebar({ activePage, setActivePage }) {
                 <span className="flex items-center gap-3">
                   <Icon
                     className={`w-4 h-4 ${
-                      isActive ? "text-arena-electric" : "text-slate-400"
+                      isActive
+                        ? "text-arena-electric"
+                        : "text-slate-400"
                     }`}
                   />
+
                   {item.label}
                 </span>
+
                 {item.badge && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-arena-orange text-arena-white">
                     {item.badge}
@@ -83,6 +92,7 @@ export default function Sidebar({ activePage, setActivePage }) {
           <Zap className="w-4 h-4 fill-arena-electric" />
           Mode Arena Aktif
         </div>
+
         <p className="text-xs text-slate-400 leading-relaxed">
           Sinkronisasi otomatis dengan layar smartboard kelas.
         </p>

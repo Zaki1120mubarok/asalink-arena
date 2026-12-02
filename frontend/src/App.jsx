@@ -1,7 +1,10 @@
+
 import React, { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Beranda from "./pages/Beranda";
 import TambahSoal from "./pages/TambahSoal";
+import SesiGame from "./pages/SesiGame";
+
 import {
   initialQuestions,
   initialNotifications,
@@ -10,13 +13,15 @@ import {
 
 export default function App() {
   const [activePage, setActivePage] = useState("beranda");
+
   const [questions, setQuestions] = useState(initialQuestions);
   const [notifications, setNotifications] = useState(initialNotifications);
   const [invitations, setInvitations] = useState(initialInvitations);
 
-  // Tambah soal baru dari halaman TambahSoal
+  // Menyimpan soal baru
   const handleSaveQuestion = (newQuestion) => {
     setQuestions((prev) => [newQuestion, ...prev]);
+
     setNotifications((prev) => [
       {
         id: Date.now(),
@@ -26,10 +31,11 @@ export default function App() {
       },
       ...prev,
     ]);
+
     setActivePage("beranda");
   };
 
-  // Terima ajakan berbagi soal
+  // Menerima ajakan berbagi soal
   const handleAcceptInvite = (id) => {
     setInvitations((prev) =>
       prev.map((item) =>
@@ -40,23 +46,43 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-arena-surface">
-      <Sidebar activePage={activePage} setActivePage={setActivePage} />
+      <Sidebar
+        activePage={activePage}
+        setActivePage={setActivePage}
+      />
 
       <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-        {activePage === "beranda" ? (
+
+        {/* HALAMAN BERANDA */}
+        {activePage === "beranda" && (
           <Beranda
             questions={questions}
             notifications={notifications}
             invitations={invitations}
             onAcceptInvite={handleAcceptInvite}
-            onNavigateTambah={() => setActivePage("tambah-soal")}
-          />
-        ) : (
-          <TambahSoal
-            onSaveQuestion={handleSaveQuestion}
-            onCancel={() => setActivePage("beranda")}
+            onNavigateTambah={() =>
+              setActivePage("tambah-soal")
+            }
           />
         )}
+
+        {/* HALAMAN TAMBAH SOAL */}
+        {activePage === "tambah-soal" && (
+          <TambahSoal
+            onSaveQuestion={handleSaveQuestion}
+            onCancel={() =>
+              setActivePage("beranda")
+            }
+          />
+        )}
+
+        {/* HALAMAN SESI GAME */}
+        {activePage === "sesi-game" && (
+          <SesiGame
+            questions={questions}
+          />
+        )}
+
       </main>
     </div>
   );
