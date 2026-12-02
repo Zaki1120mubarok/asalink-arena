@@ -75,8 +75,6 @@ export default function TambahSoal({ onSaveQuestion, onCancel }) {
             onClick={onCancel}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-arena-blue hover:text-arena-purple transition mb-1.5"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Kembali ke bank soal
           </button>
           <h2 className="text-2xl font-extrabold text-arena-black">
             Tambah soal
@@ -95,7 +93,7 @@ export default function TambahSoal({ onSaveQuestion, onCancel }) {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Kartu 1: Identitas Soal */}
-        <div className="bg-arena-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+        <div className="space-y-5 rounded-3xl border border-slate-200/80 bg-arena-white p-4 shadow-sm sm:p-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <span className="w-2.5 h-2.5 rounded-full bg-arena-electric ring-4 ring-arena-blue/15" />
             <h3 className="font-bold text-base text-arena-black">
@@ -215,7 +213,7 @@ export default function TambahSoal({ onSaveQuestion, onCancel }) {
         </div>
 
         {/* Kartu 2: Isi Soal */}
-        <div className="bg-arena-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+        <div className="space-y-5 rounded-3xl border border-slate-200/80 bg-arena-white p-4 shadow-sm sm:p-6">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <span className="w-2.5 h-2.5 rounded-full bg-arena-orange ring-4 ring-arena-orange/20" />
             <h3 className="font-bold text-base text-arena-black">Isi soal</h3>
@@ -248,7 +246,7 @@ export default function TambahSoal({ onSaveQuestion, onCancel }) {
               return (
                 <div
                   key={huruf}
-                  className={`flex items-center gap-3 p-2.5 rounded-2xl border transition ${
+                  className={`flex min-w-0 items-center gap-3 rounded-2xl border p-2.5 transition ${
                     isKunci
                       ? "bg-arena-blue/5 border-arena-blue ring-2 ring-arena-electric/40"
                       : "bg-arena-surface/50 border-slate-200"
@@ -279,7 +277,7 @@ export default function TambahSoal({ onSaveQuestion, onCancel }) {
                     value={formData.opsi[huruf]}
                     onChange={(e) => handleOptionChange(huruf, e.target.value)}
                     placeholder={`Masukkan teks pilihan ${huruf}...`}
-                    className="flex-1 bg-transparent text-sm font-medium text-arena-black outline-none px-1"
+                    className="min-w-0 flex-1 bg-transparent px-1 text-sm font-medium text-arena-black outline-none"
                   />
 
                   {isKunci && (

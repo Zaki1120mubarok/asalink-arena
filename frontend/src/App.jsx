@@ -1,10 +1,11 @@
 
 import React, { useState } from "react";
-import Sidebar from "./components/Sidebar";
-import Beranda from "./pages/Beranda";
-import TambahSoal from "./pages/TambahSoal";
+import Sidebar from "./components/sidebar";
+import Beranda from "./pages/beranda";
+import TambahSoal from "./pages/tambahsoal";
 import Pengaturan from "./pages/pengaturan";
 import SesiGame from "./pages/SesiGame";
+import KelasSiswa from "./pages/kelassiswa";
 
 import {
   initialQuestions,
@@ -18,6 +19,8 @@ export default function App() {
   const [questions, setQuestions] = useState(initialQuestions);
   const [notifications, setNotifications] = useState(initialNotifications);
   const [invitations, setInvitations] = useState(initialInvitations);
+  const [classes, setClasses] = useState([]);
+  const [students, setStudents] = useState([]);
 
   // Menyimpan soal baru
   const handleSaveQuestion = (newQuestion) => {
@@ -60,14 +63,46 @@ export default function App() {
     ]);
   };
 
+  const handleAddClass = (newClass) => {
+    setClasses((prev) => [...prev, newClass]);
+  };
+
+  const handleUpdateClass = (updatedClass) => {
+    setClasses((prev) =>
+      prev.map((item) => (item.id === updatedClass.id ? updatedClass : item))
+    );
+  };
+
+  const handleDeleteClass = (classId) => {
+    setClasses((prev) => prev.filter((item) => item.id !== classId));
+    setStudents((prev) => prev.filter((student) => student.kelasId !== classId));
+  };
+
+  const handleAddStudent = (newStudent) => {
+    setStudents((prev) => [...prev, newStudent]);
+  };
+
+  const handleUpdateStudents = (updatedStudents) => {
+    const updatesById = new Map(
+      updatedStudents.map((student) => [student.id, student])
+    );
+    setStudents((prev) =>
+      prev.map((student) => updatesById.get(student.id) || student)
+    );
+  };
+
+  const handleDeleteStudent = (studentId) => {
+    setStudents((prev) => prev.filter((student) => student.id !== studentId));
+  };
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-arena-surface">
+    <div className="flex min-h-dvh flex-col bg-arena-surface lg:h-dvh lg:flex-row lg:overflow-hidden">
       <Sidebar
         activePage={activePage}
         setActivePage={setActivePage}
       />
 
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+      <main className="min-w-0 flex-1 overflow-x-clip p-3 sm:p-5 lg:min-h-0 lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain lg:p-7 2xl:p-10">
         {activePage === "beranda" && (
           <Beranda
             questions={questions}
@@ -88,19 +123,17 @@ export default function App() {
         {activePage === "pengaturan" && (
           <Pengaturan onSaveProfile={handleSaveProfile} />
         )}
-            onNavigateTambah={() =>
-              setActivePage("tambah-soal")
-            }
-      
-        )
 
-        {/* HALAMAN TAMBAH SOAL */}
-        {activePage === "tambah-soal" && (
-          <TambahSoal
-            onSaveQuestion={handleSaveQuestion}
-            onCancel={() =>
-              setActivePage("beranda")
-            }
+        {activePage === "kelas" && (
+          <KelasSiswa
+            classes={classes}
+            students={students}
+            onAddClass={handleAddClass}
+            onUpdateClass={handleUpdateClass}
+            onDeleteClass={handleDeleteClass}
+            onAddStudent={handleAddStudent}
+            onUpdateStudents={handleUpdateStudents}
+            onDeleteStudent={handleDeleteStudent}
           />
         )}
 

@@ -9,7 +9,7 @@ import {
   Grid,
   Sparkles,
 } from "lucide-react";
-import RightPanel from "../components/RightPanel";
+import RightPanel from "../components/rightpanel";
 
 export default function Beranda({
   questions,
@@ -42,9 +42,9 @@ export default function Beranda({
   ];
 
   return (
-    <div className="flex flex-col xl:flex-row gap-6">
+    <div className="flex min-w-0 flex-col gap-6 xl:flex-row">
       {/* Kolom Utama Tengah */}
-      <div className="flex-1 space-y-6">
+      <div className="min-w-0 flex-1 space-y-6">
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -66,13 +66,13 @@ export default function Beranda({
         </div>
 
         {/* Hero Banner: Ubah bab jadi arena kelas */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-arena-black via-arena-blue to-arena-purple p-6 sm:p-8 text-arena-white shadow-lg border border-arena-electric/30">
+        <section className="relative overflow-hidden rounded-3xl border border-arena-electric/30 bg-gradient-to-r from-arena-black via-arena-blue to-arena-purple p-4 text-arena-white shadow-lg sm:p-6 lg:p-8">
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="max-w-md space-y-4">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-arena-black/60 text-arena-electric border border-arena-electric/40">
                 <Sparkles className="w-3.5 h-3.5" /> Interactive Smartboard
               </span>
-              <h3 className="text-3xl sm:text-4xl font-extrabold leading-tight tracking-tight">
+              <h3 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
                 Ubah bab jadi{" "}
                 <span className="text-arena-electric">arena kelas</span>
               </h3>
@@ -124,7 +124,7 @@ export default function Beranda({
         </section>
 
         {/* 3 Kartu Statistik Bank Soal */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
           {/* Total Soal */}
           <div className="bg-arena-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-arena-blue/10 text-arena-blue flex items-center justify-center shrink-0">
@@ -197,11 +197,11 @@ export default function Beranda({
                   : "border-slate-200/80"
               }`}
             >
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-arena-orange text-arena-white font-black text-base flex items-center justify-center shrink-0 shadow-orange">
                   SC
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h4 className="font-bold text-sm text-arena-black">
                       Speed Clash
@@ -215,7 +215,7 @@ export default function Beranda({
               </div>
               <button
                 onClick={() => setActiveMode("Speed Clash")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+                className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                   activeMode === "Speed Clash"
                     ? "bg-arena-orange text-arena-white"
                     : "bg-arena-surface text-arena-black hover:bg-arena-orange hover:text-arena-white"
@@ -233,11 +233,11 @@ export default function Beranda({
                   : "border-slate-200/80"
               }`}
             >
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-arena-blue to-arena-purple text-arena-electric font-black text-base flex items-center justify-center shrink-0">
                   TG
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h4 className="font-bold text-sm text-arena-black">
                       Territory Grid
@@ -251,7 +251,7 @@ export default function Beranda({
               </div>
               <button
                 onClick={() => setActiveMode("Territory Grid")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition shrink-0 ${
+                className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                   activeMode === "Territory Grid"
                     ? "bg-arena-blue text-arena-white"
                     : "bg-arena-surface text-arena-black hover:bg-arena-blue hover:text-arena-white"
