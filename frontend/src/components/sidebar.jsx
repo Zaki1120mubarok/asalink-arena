@@ -10,6 +10,8 @@ import {
   Zap,
 } from "lucide-react";
 
+const SUPPORTED_PAGES = new Set(["beranda", "tambah-soal", "pengaturan"]);
+
 export default function Sidebar({ activePage, setActivePage }) {
   const menus = [
     { id: "beranda", label: "Bank soal", icon: BookOpen },
@@ -43,12 +45,14 @@ export default function Sidebar({ activePage, setActivePage }) {
           {menus.map((item) => {
             const Icon = item.icon;
             const isActive = activePage === item.id;
+            const isAvailable = SUPPORTED_PAGES.has(item.id);
 
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => {
-                  if (item.id === "beranda" || item.id === "tambah-soal") {
+                  if (isAvailable) {
                     setActivePage(item.id);
                   }
                 }}
