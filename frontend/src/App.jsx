@@ -1,9 +1,9 @@
-
 import React, { useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Beranda from "./pages/Beranda";
 import TambahSoal from "./pages/TambahSoal";
 import SesiGame from "./pages/SesiGame";
+import Laporan from "./pages/laporan"; // <-- Huruf depan 'Laporan' wajib kapital, path './pages/laporan' tetap huruf kecil
 
 import {
   initialQuestions,
@@ -82,6 +82,9 @@ export default function App() {
             questions={questions}
           />
         )}
+
+        {/* HALAMAN LAPORAN (Diletakkan di dalam <main>) */}
+        {activePage === "laporan" && <Laporan />}
 
       </main>
     </div>
