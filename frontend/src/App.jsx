@@ -3,7 +3,8 @@ import Sidebar from "./components/Sidebar";
 import Beranda from "./pages/Beranda";
 import TambahSoal from "./pages/TambahSoal";
 import SesiGame from "./pages/SesiGame";
-import Laporan from "./pages/laporan"; // <-- Huruf depan 'Laporan' wajib kapital, path './pages/laporan' tetap huruf kecil
+import Laporan from "./pages/laporan";
+import Pengaturan from "./pages/Pengaturan";
 
 import {
   initialQuestions,
@@ -26,7 +27,7 @@ export default function App() {
       {
         id: Date.now(),
         judul: "Soal baru ditambahkan",
-        detail: `${newQuestion.mapel} • ${newQuestion.bab}`,
+        detail: `${newQuestion.mapel} •${newQuestion.bab}`,
         tipe: "success",
       },
       ...prev,
@@ -83,8 +84,15 @@ export default function App() {
           />
         )}
 
-        {/* HALAMAN LAPORAN (Diletakkan di dalam <main>) */}
+        {/* HALAMAN LAPORAN */}
         {activePage === "laporan" && <Laporan />}
+
+        {/* HALAMAN PENGATURAN */}
+        {activePage === "pengaturan" && (
+          <Pengaturan
+            onBack={() => setActivePage("beranda")}
+          />
+        )}
 
       </main>
     </div>
