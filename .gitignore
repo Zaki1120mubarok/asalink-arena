@@ -4,3 +4,4 @@ frontend/dist/
 backend/node_modules/
 backend/.env
 backend/prisma/dev.db
+backend/prisma/dev.db-journal
