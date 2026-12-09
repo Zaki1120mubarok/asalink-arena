@@ -59,7 +59,7 @@ export default function SesiGame({ questions = [] }) {
           <p className="text-sm font-bold uppercase tracking-wider text-purple-600">
             WEB II • SESI GAME
           </p>
-          <h1 className="mt-2 text-3xl font-black text-slate-900">
+          <h1 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">
             Sesi Game Arena
           </h1>
           <p className="mt-2 text-slate-500">
@@ -76,7 +76,7 @@ export default function SesiGame({ questions = [] }) {
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <form
           onSubmit={handleBuatSesi}
-          className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="min-w-0 space-y-6 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
         >
           <div>
             <h2 className="text-xl font-bold text-slate-900">
@@ -195,7 +195,7 @@ export default function SesiGame({ questions = [] }) {
         </form>
 
         <div className="space-y-5">
-          <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-900 to-purple-700 p-6 text-white shadow-lg">
+          <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-900 to-purple-700 p-4 text-white shadow-lg sm:p-6">
             <p className="text-sm font-bold text-cyan-300">
               ARENA SMARTBOARD
             </p>
@@ -222,7 +222,7 @@ export default function SesiGame({ questions = [] }) {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h2 className="font-bold text-slate-900">Ringkasan Sesi</h2>
 
             {sesi ? (
@@ -231,7 +231,7 @@ export default function SesiGame({ questions = [] }) {
                   <p className="text-xs font-semibold text-indigo-600">
                     KODE GAME
                   </p>
-                  <p className="my-2 text-4xl font-black tracking-[0.2em] text-indigo-700">
+                  <p className="my-2 text-3xl font-black tracking-[0.15em] text-indigo-700 sm:text-4xl sm:tracking-[0.2em]">
                     {sesi.kode}
                   </p>
                   <p className="text-sm text-slate-500">

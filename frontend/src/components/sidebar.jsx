@@ -1,19 +1,30 @@
-
-import React from "react";
+import React, { useState } from "react";
 import {
   LayoutGrid,
-  BookOpen,
   PlusCircle,
   Gamepad2,
   Users,
   BarChart3,
+  Menu,
   Settings,
   Zap,
+  X,
 } from "lucide-react";
 
+const SUPPORTED_PAGES = new Set([
+  "beranda",
+  "tambah-soal",
+  "sesi-game",
+  "kelas",
+  "laporan",
+  "pengaturan",
+]);
+
 export default function Sidebar({ activePage, setActivePage }) {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const menus = [
-    { id: "beranda", label: "Bank soal", icon: BookOpen },
+    { id: "beranda", label: "Beranda", icon: LayoutGrid },
     { id: "tambah-soal", label: "Tambah soal", icon: PlusCircle },
     {
       id: "sesi-game",
@@ -27,37 +38,67 @@ export default function Sidebar({ activePage, setActivePage }) {
   ];
 
   return (
-    <aside className="w-full lg:w-64 bg-arena-black text-arena-white flex flex-col justify-between p-5 border-b lg:border-b-0 lg:border-r border-slate-800 shrink-0">
-      <div>
+    <aside className="sticky top-0 z-40 flex w-full shrink-0 flex-col justify-between border-b border-slate-800 bg-arena-black px-3 py-3 text-arena-white lg:h-dvh lg:w-64 lg:border-b-0 lg:border-r lg:p-5">
+      <div className="min-w-0">
         {/* Brand Header */}
-        <div className="flex items-center gap-3 mb-8 px-1">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-arena-blue via-arena-purple to-arena-electric flex items-center justify-center shadow-electric">
-            <LayoutGrid className="w-5 h-5 text-arena-black font-bold" />
+        <div className="mb-2 flex items-center justify-between gap-3 px-1 lg:mb-8 lg:justify-start">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-arena-blue via-arena-purple to-arena-electric shadow-electric">
+              <LayoutGrid className="h-5 w-5 font-bold text-arena-black" />
+            </div>
+
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-extrabold leading-none tracking-tight text-arena-white">
+                ASALink <span className="text-arena-electric">Arena</span>
+              </h1>
+
+              <span className="text-[11px] uppercase tracking-wider text-slate-400">
+                Smartboard Host
+              </span>
+            </div>
           </div>
 
-          <div>
-            <h1 className="font-extrabold text-lg tracking-tight leading-none text-arena-white">
-              ASALink <span className="text-arena-electric">Arena</span>
-            </h1>
-
-            <span className="text-[11px] text-slate-400 tracking-wider uppercase">
-              Smartboard Host
-            </span>
-          </div>
+          <button
+            type="button"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-electric lg:hidden"
+            aria-label={isMobileMenuOpen ? "Tutup menu" : "Buka menu"}
+            aria-controls="primary-navigation"
+            aria-expanded={isMobileMenuOpen}
+            onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
+          >
+            {isMobileMenuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </button>
         </div>
 
         {/* Navigation Links */}
-        <nav className="space-y-1.5">
+        <nav
+          id="primary-navigation"
+          aria-label="Navigasi utama"
+          className={`-mx-3 max-h-[calc(100dvh-5rem)] flex-col gap-1 overflow-y-auto border-t border-slate-800 px-3 pt-3 ${
+            isMobileMenuOpen ? "flex" : "hidden"
+          } lg:mx-0 lg:mt-0 lg:flex lg:max-h-none lg:gap-1.5 lg:overflow-visible lg:border-0 lg:px-0 lg:pt-0`}
+        >
           {menus.map((item) => {
             const Icon = item.icon;
             const isActive = activePage === item.id;
+            const isAvailable = SUPPORTED_PAGES.has(item.id);
 
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActivePage(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                onClick={() => {
+                  if (isAvailable) {
+                    setActivePage(item.id);
+                    setIsMobileMenuOpen(false);
+                  }
+                }}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-all duration-200 lg:px-3.5 ${
                   isActive
                     ? "bg-gradient-to-r from-arena-blue to-arena-purple text-arena-white shadow-electric border border-arena-electric/40"
                     : "text-slate-400 hover:text-arena-white hover:bg-slate-900"
@@ -87,7 +128,7 @@ export default function Sidebar({ activePage, setActivePage }) {
       </div>
 
       {/* Bottom Status Card */}
-      <div className="hidden lg:block mt-8 p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-arena-black border border-arena-purple/40">
+      <div className="mt-8 hidden rounded-2xl border border-arena-purple/40 bg-gradient-to-br from-slate-900 to-arena-black p-4 lg:block">
         <div className="flex items-center gap-2 text-arena-electric text-xs font-semibold mb-1">
           <Zap className="w-4 h-4 fill-arena-electric" />
           Mode Arena Aktif

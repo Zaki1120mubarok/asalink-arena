@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { useEffect, useMemo, useState } from "react";
+=======
+import React, { useMemo, useState } from "react";
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
 import {
   BookOpen,
   Check,
@@ -31,6 +35,7 @@ const MAPEL_OPTIONS = [
 ];
 const TIM_OPTIONS = ["Komering", "Ogan"];
 
+<<<<<<< HEAD
 const STORAGE_CLASSES_KEY = "asalink_arena_classes";
 const STORAGE_STUDENTS_KEY = "asalink_arena_students";
 
@@ -80,6 +85,8 @@ const DEFAULT_STUDENTS = [
   },
 ];
 
+=======
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
 const EMPTY_CLASS_DRAFT = {
   nama: "",
   jenjang: "SMA",
@@ -93,6 +100,7 @@ const EMPTY_STUDENT_DRAFT = {
   tim: TIM_OPTIONS[0],
 };
 
+<<<<<<< HEAD
 function loadFromStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -104,6 +112,8 @@ function loadFromStorage(key, fallback) {
   }
 }
 
+=======
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
 function createClassCode(classes) {
   let code;
   do {
@@ -113,11 +123,19 @@ function createClassCode(classes) {
 }
 
 function getInitials(name) {
+<<<<<<< HEAD
   return (name || "")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0] || "")
+=======
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     .join("")
     .toUpperCase();
 }
@@ -132,6 +150,7 @@ export default function KelasSiswa({
   onUpdateStudents,
   onDeleteStudent,
 }) {
+<<<<<<< HEAD
   const isControlled = Array.isArray(classes) && Array.isArray(students);
 
   const [localClasses, setLocalClasses] = useState(() =>
@@ -159,6 +178,11 @@ export default function KelasSiswa({
   const [selectedClassId, setSelectedClassId] = useState(null);
   const [classFormMode, setClassFormMode] = useState(
     activeClasses.length === 0 ? "create" : null
+=======
+  const [selectedClassId, setSelectedClassId] = useState(null);
+  const [classFormMode, setClassFormMode] = useState(
+    classes.length === 0 ? "create" : null
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
   );
   const [classDraft, setClassDraft] = useState(EMPTY_CLASS_DRAFT);
   const [classFormError, setClassFormError] = useState("");
@@ -169,16 +193,26 @@ export default function KelasSiswa({
   const [searchQuery, setSearchQuery] = useState("");
 
   const selectedClass =
+<<<<<<< HEAD
     activeClasses.find((item) => item.id === selectedClassId) ||
     activeClasses[0] ||
     null;
+=======
+    classes.find((item) => item.id === selectedClassId) || classes[0] || null;
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
 
   const classStudents = useMemo(
     () =>
       selectedClass
+<<<<<<< HEAD
         ? activeStudents.filter((student) => student.kelasId === selectedClass.id)
         : [],
     [selectedClass, activeStudents]
+=======
+        ? students.filter((student) => student.kelasId === selectedClass.id)
+        : [],
+    [selectedClass, students]
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
   );
 
   const filteredStudents = useMemo(() => {
@@ -187,8 +221,13 @@ export default function KelasSiswa({
 
     return classStudents.filter(
       (student) =>
+<<<<<<< HEAD
         (student.nama || "").toLocaleLowerCase().includes(query) ||
         (student.nis || "").toLocaleLowerCase().includes(query)
+=======
+        student.nama.toLocaleLowerCase().includes(query) ||
+        student.nis.toLocaleLowerCase().includes(query)
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     );
   }, [classStudents, searchQuery]);
 
@@ -220,10 +259,17 @@ export default function KelasSiswa({
       return;
     }
 
+<<<<<<< HEAD
     const duplicate = activeClasses.some(
       (item) =>
         item.id !== (classFormMode === "edit" ? selectedClass?.id : null) &&
         (item.nama || "").toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
+=======
+    const duplicate = classes.some(
+      (item) =>
+        item.id !== (classFormMode === "edit" ? selectedClass?.id : null) &&
+        item.nama.toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     );
     if (duplicate) {
       setClassFormError("Nama kelas tersebut sudah digunakan.");
@@ -231,6 +277,7 @@ export default function KelasSiswa({
     }
 
     if (classFormMode === "edit" && selectedClass) {
+<<<<<<< HEAD
       const updatedClass = {
         ...selectedClass,
         ...classDraft,
@@ -243,11 +290,19 @@ export default function KelasSiswa({
           prev.map((item) => (item.id === updatedClass.id ? updatedClass : item))
         );
       }
+=======
+      onUpdateClass({
+        ...selectedClass,
+        ...classDraft,
+        nama: trimmedName,
+      });
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     } else {
       const newClass = {
         id: Date.now(),
         ...classDraft,
         nama: trimmedName,
+<<<<<<< HEAD
         kode: createClassCode(activeClasses),
       };
       if (isControlled) {
@@ -255,6 +310,11 @@ export default function KelasSiswa({
       } else {
         setLocalClasses((prev) => [...prev, newClass]);
       }
+=======
+        kode: createClassCode(classes),
+      };
+      onAddClass(newClass);
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
       setSelectedClassId(newClass.id);
     }
 
@@ -267,7 +327,11 @@ export default function KelasSiswa({
     setStudentFormError("");
     setStudentDraft(
       mode === "edit" && student
+<<<<<<< HEAD
         ? { nama: student.nama || "", nis: student.nis || "", tim: student.tim || TIM_OPTIONS[0] }
+=======
+        ? { nama: student.nama, nis: student.nis, tim: student.tim }
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
         : EMPTY_STUDENT_DRAFT
     );
   };
@@ -294,7 +358,11 @@ export default function KelasSiswa({
       classStudents.some(
         (student) =>
           student.id !== editingStudentId &&
+<<<<<<< HEAD
           (student.nis || "").toLocaleLowerCase() === trimmedNis.toLocaleLowerCase()
+=======
+          student.nis.toLocaleLowerCase() === trimmedNis.toLocaleLowerCase()
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
       );
     if (duplicateNis) {
       setStudentFormError("NIS tersebut sudah terdaftar di kelas ini.");
@@ -313,6 +381,7 @@ export default function KelasSiswa({
     };
 
     if (studentFormMode === "edit") {
+<<<<<<< HEAD
       if (isControlled) {
         onUpdateStudents?.([updatedStudent]);
       } else {
@@ -328,6 +397,12 @@ export default function KelasSiswa({
       setLocalStudents((prev) => [...prev, updatedStudent]);
     }
 
+=======
+      onUpdateStudents([updatedStudent]);
+    } else {
+      onAddStudent(updatedStudent);
+    }
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     closeStudentForm();
   };
 
@@ -338,6 +413,7 @@ export default function KelasSiswa({
     );
     if (!confirmation) return;
 
+<<<<<<< HEAD
     if (isControlled) {
       onDeleteClass?.(selectedClass.id);
     } else {
@@ -349,6 +425,9 @@ export default function KelasSiswa({
       );
     }
 
+=======
+    onDeleteClass(selectedClass.id);
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     setSelectedClassId(null);
     setSearchQuery("");
     closeClassForm();
@@ -357,6 +436,7 @@ export default function KelasSiswa({
 
   const handleDeleteStudent = (student) => {
     if (window.confirm(`Hapus data siswa ${student.nama}?`)) {
+<<<<<<< HEAD
       if (isControlled) {
         onDeleteStudent?.(student.id);
       } else {
@@ -364,6 +444,9 @@ export default function KelasSiswa({
           prev.filter((item) => item.id !== student.id)
         );
       }
+=======
+      onDeleteStudent(student.id);
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
     }
   };
 
@@ -377,6 +460,7 @@ export default function KelasSiswa({
       ];
     }
 
+<<<<<<< HEAD
     const updatedStudents = shuffledStudents.map((student, index) => ({
       ...student,
       tim: TIM_OPTIONS[index % TIM_OPTIONS.length],
@@ -392,6 +476,14 @@ export default function KelasSiswa({
         prev.map((student) => updatedMap.get(student.id) || student)
       );
     }
+=======
+    onUpdateStudents(
+      shuffledStudents.map((student, index) => ({
+        ...student,
+        tim: TIM_OPTIONS[index % TIM_OPTIONS.length],
+      }))
+    );
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
   };
 
   return (
@@ -415,7 +507,11 @@ export default function KelasSiswa({
               Kelas
             </span>
             <span className="text-xl font-extrabold text-slate-900">
+<<<<<<< HEAD
               {activeClasses.length}
+=======
+              {classes.length}
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
             </span>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -423,7 +519,11 @@ export default function KelasSiswa({
               Siswa
             </span>
             <span className="text-xl font-extrabold text-slate-900">
+<<<<<<< HEAD
               {activeStudents.length}
+=======
+              {students.length}
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
             </span>
           </div>
         </div>
@@ -569,11 +669,19 @@ export default function KelasSiswa({
             </form>
           )}
 
+<<<<<<< HEAD
           {activeClasses.length ? (
             <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-1">
               {activeClasses.map((item) => {
                 const isSelected = selectedClass?.id === item.id;
                 const studentCount = activeStudents.filter(
+=======
+          {classes.length ? (
+            <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-1">
+              {classes.map((item) => {
+                const isSelected = selectedClass?.id === item.id;
+                const studentCount = students.filter(
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
                   (student) => student.kelasId === item.id
                 ).length;
 
@@ -761,10 +869,14 @@ export default function KelasSiswa({
                     </label>
                   </div>
                   {studentFormError && (
+<<<<<<< HEAD
                     <p
                       role="alert"
                       className="mt-3 text-sm font-medium text-rose-600"
                     >
+=======
+                    <p role="alert" className="mt-3 text-sm font-medium text-rose-600">
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
                       {studentFormError}
                     </p>
                   )}
@@ -956,4 +1068,8 @@ export default function KelasSiswa({
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa

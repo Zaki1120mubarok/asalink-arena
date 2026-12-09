@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "./pages/kelassiswa.jsx";
 
 @theme {
   --color-arena-black: #0B0F19;
