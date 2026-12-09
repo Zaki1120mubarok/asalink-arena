@@ -6,6 +6,7 @@ import TambahSoal from "./pages/tambahsoal";
 import Pengaturan from "./pages/pengaturan";
 import SesiGame from "./pages/SesiGame";
 import KelasSiswa from "./pages/kelassiswa";
+import Laporan from "./pages/Laporan";
 
 import {
   initialQuestions,
@@ -134,6 +135,14 @@ export default function App() {
             onAddStudent={handleAddStudent}
             onUpdateStudents={handleUpdateStudents}
             onDeleteStudent={handleDeleteStudent}
+          />
+        )}
+
+        {activePage === "laporan" && (
+          <Laporan
+            questions={questions}
+            classes={classes}
+            students={students}
           />
         )}
 

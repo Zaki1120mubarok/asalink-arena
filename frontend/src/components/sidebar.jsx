@@ -16,6 +16,7 @@ const SUPPORTED_PAGES = new Set([
   "tambah-soal",
   "sesi-game",
   "kelas",
+  "laporan",
   "pengaturan",
 ]);
 
