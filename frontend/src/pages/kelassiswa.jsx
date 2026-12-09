@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -31,6 +31,55 @@ const MAPEL_OPTIONS = [
 ];
 const TIM_OPTIONS = ["Komering", "Ogan"];
 
+const STORAGE_CLASSES_KEY = "asalink_arena_classes";
+const STORAGE_STUDENTS_KEY = "asalink_arena_students";
+
+const DEFAULT_CLASSES = [
+  {
+    id: 1,
+    nama: "XII IPA 1",
+    jenjang: "SMA",
+    tahunAjaran: "2026/2027 · Ganjil",
+    mapel: "Informatika",
+    kode: "KLS-4821",
+  },
+];
+
+const DEFAULT_STUDENTS = [
+  {
+    id: 101,
+    kelasId: 1,
+    nama: "Ahmad Fauzan",
+    nis: "2026001",
+    tim: "Komering",
+    status: "Aktif",
+  },
+  {
+    id: 102,
+    kelasId: 1,
+    nama: "Siti Aisyah",
+    nis: "2026002",
+    tim: "Ogan",
+    status: "Aktif",
+  },
+  {
+    id: 103,
+    kelasId: 1,
+    nama: "Rizky Pratama",
+    nis: "2026003",
+    tim: "Komering",
+    status: "Aktif",
+  },
+  {
+    id: 104,
+    kelasId: 1,
+    nama: "Nabila Putri",
+    nis: "2026004",
+    tim: "Ogan",
+    status: "Aktif",
+  },
+];
+
 const EMPTY_CLASS_DRAFT = {
   nama: "",
   jenjang: "SMA",
@@ -44,6 +93,17 @@ const EMPTY_STUDENT_DRAFT = {
   tim: TIM_OPTIONS[0],
 };
 
+function loadFromStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function createClassCode(classes) {
   let code;
   do {
@@ -53,11 +113,11 @@ function createClassCode(classes) {
 }
 
 function getInitials(name) {
-  return name
+  return (name || "")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((part) => part[0])
+    .map((part) => part[0] || "")
     .join("")
     .toUpperCase();
 }
@@ -72,9 +132,33 @@ export default function KelasSiswa({
   onUpdateStudents,
   onDeleteStudent,
 }) {
+  const isControlled = Array.isArray(classes) && Array.isArray(students);
+
+  const [localClasses, setLocalClasses] = useState(() =>
+    loadFromStorage(STORAGE_CLASSES_KEY, DEFAULT_CLASSES)
+  );
+  const [localStudents, setLocalStudents] = useState(() =>
+    loadFromStorage(STORAGE_STUDENTS_KEY, DEFAULT_STUDENTS)
+  );
+
+  useEffect(() => {
+    if (!isControlled) {
+      localStorage.setItem(STORAGE_CLASSES_KEY, JSON.stringify(localClasses));
+    }
+  }, [isControlled, localClasses]);
+
+  useEffect(() => {
+    if (!isControlled) {
+      localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(localStudents));
+    }
+  }, [isControlled, localStudents]);
+
+  const activeClasses = isControlled ? classes : localClasses;
+  const activeStudents = isControlled ? students : localStudents;
+
   const [selectedClassId, setSelectedClassId] = useState(null);
   const [classFormMode, setClassFormMode] = useState(
-    classes.length === 0 ? "create" : null
+    activeClasses.length === 0 ? "create" : null
   );
   const [classDraft, setClassDraft] = useState(EMPTY_CLASS_DRAFT);
   const [classFormError, setClassFormError] = useState("");
@@ -85,14 +169,16 @@ export default function KelasSiswa({
   const [searchQuery, setSearchQuery] = useState("");
 
   const selectedClass =
-    classes.find((item) => item.id === selectedClassId) || classes[0] || null;
+    activeClasses.find((item) => item.id === selectedClassId) ||
+    activeClasses[0] ||
+    null;
 
   const classStudents = useMemo(
     () =>
       selectedClass
-        ? students.filter((student) => student.kelasId === selectedClass.id)
+        ? activeStudents.filter((student) => student.kelasId === selectedClass.id)
         : [],
-    [selectedClass, students]
+    [selectedClass, activeStudents]
   );
 
   const filteredStudents = useMemo(() => {
@@ -101,8 +187,8 @@ export default function KelasSiswa({
 
     return classStudents.filter(
       (student) =>
-        student.nama.toLocaleLowerCase().includes(query) ||
-        student.nis.toLocaleLowerCase().includes(query)
+        (student.nama || "").toLocaleLowerCase().includes(query) ||
+        (student.nis || "").toLocaleLowerCase().includes(query)
     );
   }, [classStudents, searchQuery]);
 
@@ -134,10 +220,10 @@ export default function KelasSiswa({
       return;
     }
 
-    const duplicate = classes.some(
+    const duplicate = activeClasses.some(
       (item) =>
         item.id !== (classFormMode === "edit" ? selectedClass?.id : null) &&
-        item.nama.toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
+        (item.nama || "").toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
     );
     if (duplicate) {
       setClassFormError("Nama kelas tersebut sudah digunakan.");
@@ -145,19 +231,30 @@ export default function KelasSiswa({
     }
 
     if (classFormMode === "edit" && selectedClass) {
-      onUpdateClass({
+      const updatedClass = {
         ...selectedClass,
         ...classDraft,
         nama: trimmedName,
-      });
+      };
+      if (isControlled) {
+        onUpdateClass?.(updatedClass);
+      } else {
+        setLocalClasses((prev) =>
+          prev.map((item) => (item.id === updatedClass.id ? updatedClass : item))
+        );
+      }
     } else {
       const newClass = {
         id: Date.now(),
         ...classDraft,
         nama: trimmedName,
-        kode: createClassCode(classes),
+        kode: createClassCode(activeClasses),
       };
-      onAddClass(newClass);
+      if (isControlled) {
+        onAddClass?.(newClass);
+      } else {
+        setLocalClasses((prev) => [...prev, newClass]);
+      }
       setSelectedClassId(newClass.id);
     }
 
@@ -170,7 +267,7 @@ export default function KelasSiswa({
     setStudentFormError("");
     setStudentDraft(
       mode === "edit" && student
-        ? { nama: student.nama, nis: student.nis, tim: student.tim }
+        ? { nama: student.nama || "", nis: student.nis || "", tim: student.tim || TIM_OPTIONS[0] }
         : EMPTY_STUDENT_DRAFT
     );
   };
@@ -197,7 +294,7 @@ export default function KelasSiswa({
       classStudents.some(
         (student) =>
           student.id !== editingStudentId &&
-          student.nis.toLocaleLowerCase() === trimmedNis.toLocaleLowerCase()
+          (student.nis || "").toLocaleLowerCase() === trimmedNis.toLocaleLowerCase()
       );
     if (duplicateNis) {
       setStudentFormError("NIS tersebut sudah terdaftar di kelas ini.");
@@ -216,10 +313,21 @@ export default function KelasSiswa({
     };
 
     if (studentFormMode === "edit") {
-      onUpdateStudents([updatedStudent]);
+      if (isControlled) {
+        onUpdateStudents?.([updatedStudent]);
+      } else {
+        setLocalStudents((prev) =>
+          prev.map((item) =>
+            item.id === updatedStudent.id ? updatedStudent : item
+          )
+        );
+      }
+    } else if (isControlled) {
+      onAddStudent?.(updatedStudent);
     } else {
-      onAddStudent(updatedStudent);
+      setLocalStudents((prev) => [...prev, updatedStudent]);
     }
+
     closeStudentForm();
   };
 
@@ -230,7 +338,17 @@ export default function KelasSiswa({
     );
     if (!confirmation) return;
 
-    onDeleteClass(selectedClass.id);
+    if (isControlled) {
+      onDeleteClass?.(selectedClass.id);
+    } else {
+      setLocalClasses((prev) =>
+        prev.filter((item) => item.id !== selectedClass.id)
+      );
+      setLocalStudents((prev) =>
+        prev.filter((student) => student.kelasId !== selectedClass.id)
+      );
+    }
+
     setSelectedClassId(null);
     setSearchQuery("");
     closeClassForm();
@@ -239,7 +357,13 @@ export default function KelasSiswa({
 
   const handleDeleteStudent = (student) => {
     if (window.confirm(`Hapus data siswa ${student.nama}?`)) {
-      onDeleteStudent(student.id);
+      if (isControlled) {
+        onDeleteStudent?.(student.id);
+      } else {
+        setLocalStudents((prev) =>
+          prev.filter((item) => item.id !== student.id)
+        );
+      }
     }
   };
 
@@ -253,12 +377,21 @@ export default function KelasSiswa({
       ];
     }
 
-    onUpdateStudents(
-      shuffledStudents.map((student, index) => ({
-        ...student,
-        tim: TIM_OPTIONS[index % TIM_OPTIONS.length],
-      }))
-    );
+    const updatedStudents = shuffledStudents.map((student, index) => ({
+      ...student,
+      tim: TIM_OPTIONS[index % TIM_OPTIONS.length],
+    }));
+
+    if (isControlled) {
+      onUpdateStudents?.(updatedStudents);
+    } else {
+      const updatedMap = new Map(
+        updatedStudents.map((student) => [student.id, student])
+      );
+      setLocalStudents((prev) =>
+        prev.map((student) => updatedMap.get(student.id) || student)
+      );
+    }
   };
 
   return (
@@ -282,7 +415,7 @@ export default function KelasSiswa({
               Kelas
             </span>
             <span className="text-xl font-extrabold text-slate-900">
-              {classes.length}
+              {activeClasses.length}
             </span>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -290,7 +423,7 @@ export default function KelasSiswa({
               Siswa
             </span>
             <span className="text-xl font-extrabold text-slate-900">
-              {students.length}
+              {activeStudents.length}
             </span>
           </div>
         </div>
@@ -436,11 +569,11 @@ export default function KelasSiswa({
             </form>
           )}
 
-          {classes.length ? (
+          {activeClasses.length ? (
             <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-1">
-              {classes.map((item) => {
+              {activeClasses.map((item) => {
                 const isSelected = selectedClass?.id === item.id;
-                const studentCount = students.filter(
+                const studentCount = activeStudents.filter(
                   (student) => student.kelasId === item.id
                 ).length;
 
@@ -628,7 +761,10 @@ export default function KelasSiswa({
                     </label>
                   </div>
                   {studentFormError && (
-                    <p role="alert" className="mt-3 text-sm font-medium text-rose-600">
+                    <p
+                      role="alert"
+                      className="mt-3 text-sm font-medium text-rose-600"
+                    >
                       {studentFormError}
                     </p>
                   )}
