@@ -1,6 +1,19 @@
 {
   "name": "dolan-api",
   "version": "1.0.0",
+<<<<<<< HEAD
+=======
+  "description": "",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
   "type": "module",
   "scripts": {
     "start": "node src/index.js",

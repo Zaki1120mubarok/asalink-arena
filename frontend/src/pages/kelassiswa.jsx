@@ -820,4 +820,8 @@ export default function KelasSiswa({
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
