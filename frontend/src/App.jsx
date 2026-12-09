@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import Sidebar from "./components/Sidebar";
+import Sidebar from "./components/sidebar";
 import Beranda from "./pages/beranda";
 import TambahSoal from "./pages/tambahsoal";
 import SesiGame from "./pages/SesiGame";
