@@ -5,7 +5,7 @@ import TambahSoal from "./pages/TambahSoal";
 import SesiGame from "./pages/SesiGame";
 import Laporan from "./pages/laporan";
 import Pengaturan from "./pages/Pengaturan";
-
+import KelasSiswa from "./pages/KelasSiswa";
 import {
   initialQuestions,
   initialNotifications,
@@ -27,7 +27,7 @@ export default function App() {
       {
         id: Date.now(),
         judul: "Soal baru ditambahkan",
-        detail: `${newQuestion.mapel} •${newQuestion.bab}`,
+        detail: `${newQuestion.mapel} • ${newQuestion.bab}`,
         tipe: "success",
       },
       ...prev,
@@ -53,7 +53,6 @@ export default function App() {
       />
 
       <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
-
         {/* HALAMAN BERANDA */}
         {activePage === "beranda" && (
           <Beranda
@@ -84,6 +83,11 @@ export default function App() {
           />
         )}
 
+        {/* HALAMAN KELAS & SISWA */}
+        {["kelas-siswa", "kelas", "kelas-dan-siswa", "kelasSiswa"].includes(
+          activePage
+        ) && <KelasSiswa />}
+
         {/* HALAMAN LAPORAN */}
         {activePage === "laporan" && <Laporan />}
 
@@ -93,7 +97,6 @@ export default function App() {
             onBack={() => setActivePage("beranda")}
           />
         )}
-
       </main>
     </div>
   );
