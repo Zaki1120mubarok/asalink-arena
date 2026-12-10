@@ -1,17 +1,22 @@
-const express = require("express");
-const router = express.router();
-const laporancontroller = require("../controllers/laporancontroller");
+import { Router } from "express";
+import {
+  laporanKelas,
+  getLaporanLengkap,
+  tambahLaporan,
+  hapusLaporan,
+} from "../controllers/laporan.controller.js";
+import { authGuru } from "../middleware/authGuru.js";
 
-// mengambil semua data laporan (mendukung query ?kelas=xi ipa 1)
-router.get("/", laporancontroller.getlaporanlengkap);
+const router = Router();
 
-// mengambil detail laporan berdasarkan id
-router.get("/:id", laporancontroller.getdetaillaporan);
+router.use(authGuru);
 
-// menambahkan data laporan baru
-router.post("/", laporancontroller.tambahlaporan);
+// Route bawaan Zaki
+router.get("/kelas/:id", laporanKelas);
 
-// menghapus data laporan
-router.delete("/:id", laporancontroller.hapuslaporan);
+// Route lengkap fitur Anda
+router.get("/", getLaporanLengkap);
+router.post("/", tambahLaporan);
+router.delete("/:id", hapusLaporan);
 
-module.exports = router;
+export default router;

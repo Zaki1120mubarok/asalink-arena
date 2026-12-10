@@ -1,21 +1,20 @@
+import db from "../config/database.js"; // sesuaikan nama file koneksi db milik Zaki jika berbeda
 
-const db = require("../config/database");
-
-const laporan = {
-  // mengambil ringkasan statistik untuk 4 kartu atas
-  getstatistik: async (kelas = "semua") => {
+const laporanModel = {
+  // Mengambil ringkasan statistik 4 kartu atas
+  getStatistik: async (kelas = "semua") => {
     let query = `
-      select 
-        count(*) as totalsesi,
-        coalesce(sum(jumlahpeserta), 0) as totalpeserta,
-        coalesce(round(avg(ratarata), 1), 0) as ratarataskor,
-        coalesce(round((sum(case when ratarata >= 75 then 1 else 0 end) / nullif(count(*), 0)) * 100), 0) as tingkatketuntasan
-      from laporan
+      SELECT 
+        COUNT(*) AS totalSesi,
+        COALESCE(SUM(jumlahPeserta), 0) AS totalPeserta,
+        COALESCE(ROUND(AVG(rataRata), 1), 0) AS rataRataSkor,
+        COALESCE(ROUND((SUM(CASE WHEN rataRata >= 75 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)) * 100), 0) AS tingkatKetuntasan
+      FROM laporan
     `;
     const params = [];
 
     if (kelas !== "semua") {
-      query += " where lower(kelas) = lower(?)";
+      query += " WHERE LOWER(kelas) = LOWER(?)";
       params.push(kelas);
     }
 
@@ -23,90 +22,74 @@ const laporan = {
     return rows[0];
   },
 
-  // mengambil rata-rata nilai per bab/materi untuk grafik batang
-  getgrafikbab: async (kelas = "semua") => {
+  // Mengambil grafik rata-rata nilai per bab
+  getGrafikBab: async (kelas = "semua") => {
     let query = `
-      select 
-        bab as label,
-        round(avg(ratarata), 0) as nilai
-      from laporan
+      SELECT 
+        bab AS label,
+        ROUND(AVG(rataRata), 0) AS nilai
+      FROM laporan
     `;
     const params = [];
 
     if (kelas !== "semua") {
-      query += " where lower(kelas) = lower(?)";
+      query += " WHERE LOWER(kelas) = LOWER(?)";
       params.push(kelas);
     }
 
-    query += " group by bab order by id asc";
+    query += " GROUP BY bab ORDER BY id ASC";
     const [rows] = await db.query(query, params);
     return rows;
   },
 
-  // mengambil seluruh riwayat sesi game (dengan filter kelas opsional)
-  getsemua: async (kelas = "semua") => {
-    let query = "select * from laporan";
+  // Mengambil semua riwayat sesi game
+  getSemua: async (kelas = "semua") => {
+    let query = "SELECT * FROM laporan";
     const params = [];
 
     if (kelas !== "semua") {
-      query += " where lower(kelas) = lower(?)";
+      query += " WHERE LOWER(kelas) = LOWER(?)";
       params.push(kelas);
     }
 
-    query += " order by tanggal desc";
+    query += " ORDER BY tanggal DESC";
     const [rows] = await db.query(query, params);
     return rows;
   },
 
-  // mengambil detail satu laporan berdasarkan id
-  getbyid: async (id) => {
-    const [rows] = await db.query("select * from laporan where id = ?", [id]);
-    return rows[0];
+  // Mengambil laporan berdasarkan ID kelas (mempertahankan fitur awal Zaki)
+  getByKelasId: async (kelasId) => {
+    const [rows] = await db.query(
+      "SELECT * FROM laporan WHERE kelas_id = ? ORDER BY tanggal DESC",
+      [kelasId]
+    );
+    return rows;
   },
 
-  // menyimpan hasil sesi game baru ke tabel laporan
+  // Menyimpan laporan sesi game baru
   tambah: async (data) => {
-    const { tanggal, judul, bab, kelas, jumlahpeserta, ratarata, juara1 } = data;
+    const { tanggal, judul, bab, kelas, jumlahPeserta, rataRata, juara1 } = data;
     const query = `
-      insert into laporan (tanggal, judul, bab, kelas, jumlahpeserta, ratarata, juara1)
-      values (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO laporan (tanggal, judul, bab, kelas, jumlahPeserta, rataRata, juara1)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
     const [result] = await db.query(query, [
       tanggal,
       judul,
       bab,
       kelas,
-      jumlahpeserta,
-      ratarata,
+      jumlahPeserta,
+      rataRata,
       juara1,
     ]);
     return { id: result.insertId, ...data };
   },
 
-  // menghapus riwayat laporan berdasarkan id
+  // Menghapus laporan
   hapus: async (id) => {
-    const [result] = await db.query("delete from laporan where id = ?", [id]);
+    const [result] = await db.query("DELETE FROM laporan WHERE id = ?", [id]);
     return result.affectedRows > 0;
   },
 };
 
-module.exports = laporan;
-
-﻿import db from "../config/db.js";
-
-export async function akurasiBloomByKelas(kelasId) {
-  const [rows] = await db.query(
-    `SELECT s.bloom,
-            ROUND(AVG(j.benar) * 100) AS persen_benar,
-            COUNT(*) AS jumlah_jawaban
-     FROM jawaban j
-     JOIN soal s ON s.id = j.soal_id
-     JOIN siswa sw ON sw.id = j.siswa_id
-     WHERE sw.kelas_id = ?
-     GROUP BY s.bloom
-     ORDER BY s.bloom`,
-    [kelasId]
-  );
-  return rows;
-}
-
+export default laporanModel;
