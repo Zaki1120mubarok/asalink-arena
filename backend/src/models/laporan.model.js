@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 const db = require("../config/database");
 
 const laporan = {
@@ -91,7 +91,7 @@ const laporan = {
 };
 
 module.exports = laporan;
-=======
+
 ﻿import db from "../config/db.js";
 
 export async function akurasiBloomByKelas(kelasId) {
@@ -109,4 +109,4 @@ export async function akurasiBloomByKelas(kelasId) {
   );
   return rows;
 }
->>>>>>> 7a6001575794db42f7626fe0d338791f6db93720
+
