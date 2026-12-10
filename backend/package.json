@@ -2,6 +2,7 @@
   "name": "dolan-api",
   "version": "1.0.0",
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
   "description": "",
   "main": "src/index.js",
@@ -14,6 +15,8 @@
   "author": "",
   "license": "ISC",
 >>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
+=======
+>>>>>>> 7a6001575794db42f7626fe0d338791f6db93720
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
