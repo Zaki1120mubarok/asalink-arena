@@ -961,12 +961,8 @@ export default function KelasSiswa({
       </div>
     </div>
   );
-<<<<<<< HEAD
-<<<<<<< HEAD
+
 }
-=======
-}
->>>>>>> d02cc1e73b383dc9b413a31745cab84a1d1627aa
-=======
-}
->>>>>>> 7a6001575794db42f7626fe0d338791f6db93720
+
+
+
