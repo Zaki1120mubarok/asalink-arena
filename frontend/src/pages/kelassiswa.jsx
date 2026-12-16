@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -124,7 +124,6 @@ export default function KelasSiswa({ onClassesChange }) {
   const [studentFormError, setStudentFormError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Simpan cache lokal
   useEffect(() => {
     localStorage.setItem(STORAGE_CLASSES_KEY, JSON.stringify(classes));
     onClassesChange?.(classes);
@@ -134,7 +133,6 @@ export default function KelasSiswa({ onClassesChange }) {
     localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(students));
   }, [students]);
 
-  // 1. Ambil daftar kelas dari backend MySQL saat halaman dibuka
   useEffect(() => {
     let active = true;
     async function fetchKelas() {
@@ -164,7 +162,6 @@ export default function KelasSiswa({ onClassesChange }) {
   const selectedClass =
     classes.find((item) => item.id === selectedClassId) || classes[0] || null;
 
-  // 2. Ambil daftar siswa dari backend MySQL saat kelas dipilih
   useEffect(() => {
     if (!selectedClass?.id) return;
     let active = true;
@@ -180,7 +177,7 @@ export default function KelasSiswa({ onClassesChange }) {
           ...mapped,
         ]);
       } catch {
-        // Tetap gunakan data cache lokal jika offline
+        // Tetap gunakan cache lokal jika server offline
       } finally {
         if (active) setLoadingSiswa(false);
       }
@@ -998,12 +995,4 @@ export default function KelasSiswa({ onClassesChange }) {
       </div>
     </div>
   );
-<<<<<<< HEAD
 }
-=======
-
-}
-
-
-
->>>>>>> d5d268783e59242ed381eac7ecda447cc75934b5
