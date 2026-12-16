@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -13,6 +13,18 @@ import {
   Users,
   X,
 } from "lucide-react";
+import {
+  ambilDaftarKelas,
+  ambilSiswaKelas,
+  buatKelas,
+  hapusKelas,
+  hapusSiswa,
+  mapKodeKeTim,
+  mapTimKeKode,
+  tambahSiswa,
+  ubahKelas,
+  ubahSiswa,
+} from "../services/api";
 
 const JENJANG_OPTIONS = ["SD", "SMP", "SMA", "SMK", "Lainnya"];
 const TAHUN_AJARAN_OPTIONS = [
@@ -33,52 +45,6 @@ const TIM_OPTIONS = ["Komering", "Ogan"];
 
 const STORAGE_CLASSES_KEY = "asalink_arena_classes";
 const STORAGE_STUDENTS_KEY = "asalink_arena_students";
-
-const DEFAULT_CLASSES = [
-  {
-    id: 1,
-    nama: "XII IPA 1",
-    jenjang: "SMA",
-    tahunAjaran: "2026/2027 · Ganjil",
-    mapel: "Informatika",
-    kode: "KLS-4821",
-  },
-];
-
-const DEFAULT_STUDENTS = [
-  {
-    id: 101,
-    kelasId: 1,
-    nama: "Ahmad Fauzan",
-    nis: "2026001",
-    tim: "Komering",
-    status: "Aktif",
-  },
-  {
-    id: 102,
-    kelasId: 1,
-    nama: "Siti Aisyah",
-    nis: "2026002",
-    tim: "Ogan",
-    status: "Aktif",
-  },
-  {
-    id: 103,
-    kelasId: 1,
-    nama: "Rizky Pratama",
-    nis: "2026003",
-    tim: "Komering",
-    status: "Aktif",
-  },
-  {
-    id: 104,
-    kelasId: 1,
-    nama: "Nabila Putri",
-    nis: "2026004",
-    tim: "Ogan",
-    status: "Aktif",
-  },
-];
 
 const EMPTY_CLASS_DRAFT = {
   nama: "",
@@ -104,12 +70,27 @@ function loadFromStorage(key, fallback) {
   }
 }
 
-function createClassCode(classes) {
-  let code;
-  do {
-    code = `KLS-${Math.floor(1000 + Math.random() * 9000)}`;
-  } while (classes.some((item) => item.kode === code));
-  return code;
+function normalizeKelas(row) {
+  return {
+    id: row.id,
+    nama: row.nama,
+    jenjang: row.jenjang || "SMA",
+    tahunAjaran: row.tahun_ajaran || row.tahunAjaran || TAHUN_AJARAN_OPTIONS[0],
+    mapel: row.mapel || "Umum",
+    kode: row.kode_gabung || row.kode || "",
+    jumlahSiswa: Number(row.jumlah_siswa ?? 0),
+  };
+}
+
+function normalizeSiswa(row) {
+  return {
+    id: row.id,
+    kelasId: row.kelas_id ?? row.kelasId,
+    nama: row.nama,
+    nis: row.nis || "",
+    tim: mapKodeKeTim(row.tim_default || row.tim),
+    status: "Aktif",
+  };
 }
 
 function getInitials(name) {
@@ -122,44 +103,19 @@ function getInitials(name) {
     .toUpperCase();
 }
 
-export default function KelasSiswa({
-  classes,
-  students,
-  onAddClass,
-  onUpdateClass,
-  onDeleteClass,
-  onAddStudent,
-  onUpdateStudents,
-  onDeleteStudent,
-}) {
-  const isControlled = Array.isArray(classes) && Array.isArray(students);
-
-  const [localClasses, setLocalClasses] = useState(() =>
-    loadFromStorage(STORAGE_CLASSES_KEY, DEFAULT_CLASSES)
+export default function KelasSiswa({ onClassesChange }) {
+  const [classes, setClasses] = useState(() =>
+    loadFromStorage(STORAGE_CLASSES_KEY, [])
   );
-  const [localStudents, setLocalStudents] = useState(() =>
-    loadFromStorage(STORAGE_STUDENTS_KEY, DEFAULT_STUDENTS)
+  const [students, setStudents] = useState(() =>
+    loadFromStorage(STORAGE_STUDENTS_KEY, [])
   );
-
-  useEffect(() => {
-    if (!isControlled) {
-      localStorage.setItem(STORAGE_CLASSES_KEY, JSON.stringify(localClasses));
-    }
-  }, [isControlled, localClasses]);
-
-  useEffect(() => {
-    if (!isControlled) {
-      localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(localStudents));
-    }
-  }, [isControlled, localStudents]);
-
-  const activeClasses = isControlled ? classes : localClasses;
-  const activeStudents = isControlled ? students : localStudents;
+  const [loadingKelas, setLoadingKelas] = useState(true);
+  const [loadingSiswa, setLoadingSiswa] = useState(false);
+  const [apiFeedback, setApiFeedback] = useState("");
 
   const [selectedClassId, setSelectedClassId] = useState(null);
-  const [classFormMode, setClassFormMode] = useState(
-    activeClasses.length === 0 ? "create" : null
-  );
+  const [classFormMode, setClassFormMode] = useState(null);
   const [classDraft, setClassDraft] = useState(EMPTY_CLASS_DRAFT);
   const [classFormError, setClassFormError] = useState("");
   const [studentFormMode, setStudentFormMode] = useState(null);
@@ -168,17 +124,77 @@ export default function KelasSiswa({
   const [studentFormError, setStudentFormError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_CLASSES_KEY, JSON.stringify(classes));
+    onClassesChange?.(classes);
+  }, [classes, onClassesChange]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(students));
+  }, [students]);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchKelas() {
+      setLoadingKelas(true);
+      try {
+        const data = await ambilDaftarKelas();
+        if (!active) return;
+        const mapped = Array.isArray(data) ? data.map(normalizeKelas) : [];
+        setClasses(mapped);
+        setApiFeedback("");
+        if (mapped.length === 0) {
+          setClassFormMode("create");
+        }
+      } catch (err) {
+        if (!active) return;
+        setApiFeedback(`Mode lokal aktif (${err.message})`);
+      } finally {
+        if (active) setLoadingKelas(false);
+      }
+    }
+    fetchKelas();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const selectedClass =
-    activeClasses.find((item) => item.id === selectedClassId) ||
-    activeClasses[0] ||
-    null;
+    classes.find((item) => item.id === selectedClassId) || classes[0] || null;
+
+  useEffect(() => {
+    if (!selectedClass?.id) return;
+    let active = true;
+
+    async function fetchSiswa() {
+      setLoadingSiswa(true);
+      try {
+        const data = await ambilSiswaKelas(selectedClass.id);
+        if (!active) return;
+        const mapped = Array.isArray(data) ? data.map(normalizeSiswa) : [];
+        setStudents((prev) => [
+          ...prev.filter((s) => s.kelasId !== selectedClass.id),
+          ...mapped,
+        ]);
+      } catch {
+        // Tetap gunakan cache lokal jika server offline
+      } finally {
+        if (active) setLoadingSiswa(false);
+      }
+    }
+
+    fetchSiswa();
+    return () => {
+      active = false;
+    };
+  }, [selectedClass?.id]);
 
   const classStudents = useMemo(
     () =>
       selectedClass
-        ? activeStudents.filter((student) => student.kelasId === selectedClass.id)
+        ? students.filter((student) => student.kelasId === selectedClass.id)
         : [],
-    [selectedClass, activeStudents]
+    [selectedClass, students]
   );
 
   const filteredStudents = useMemo(() => {
@@ -212,7 +228,7 @@ export default function KelasSiswa({
     setClassFormError("");
   };
 
-  const handleSaveClass = (event) => {
+  const handleSaveClass = async (event) => {
     event.preventDefault();
     const trimmedName = classDraft.nama.trim();
     if (!trimmedName) {
@@ -220,7 +236,7 @@ export default function KelasSiswa({
       return;
     }
 
-    const duplicate = activeClasses.some(
+    const duplicate = classes.some(
       (item) =>
         item.id !== (classFormMode === "edit" ? selectedClass?.id : null) &&
         (item.nama || "").toLocaleLowerCase() === trimmedName.toLocaleLowerCase()
@@ -230,35 +246,39 @@ export default function KelasSiswa({
       return;
     }
 
-    if (classFormMode === "edit" && selectedClass) {
-      const updatedClass = {
-        ...selectedClass,
-        ...classDraft,
-        nama: trimmedName,
-      };
-      if (isControlled) {
-        onUpdateClass?.(updatedClass);
-      } else {
-        setLocalClasses((prev) =>
-          prev.map((item) => (item.id === updatedClass.id ? updatedClass : item))
+    try {
+      if (classFormMode === "edit" && selectedClass) {
+        const updatedRow = await ubahKelas(selectedClass.id, {
+          nama: trimmedName,
+          tahunAjaran: classDraft.tahunAjaran,
+        });
+        const updated = {
+          ...selectedClass,
+          ...normalizeKelas(updatedRow),
+          jenjang: classDraft.jenjang,
+          mapel: classDraft.mapel,
+        };
+        setClasses((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
         );
-      }
-    } else {
-      const newClass = {
-        id: Date.now(),
-        ...classDraft,
-        nama: trimmedName,
-        kode: createClassCode(activeClasses),
-      };
-      if (isControlled) {
-        onAddClass?.(newClass);
       } else {
-        setLocalClasses((prev) => [...prev, newClass]);
+        const createdRow = await buatKelas({
+          nama: trimmedName,
+          tahunAjaran: classDraft.tahunAjaran,
+        });
+        const created = {
+          ...normalizeKelas(createdRow),
+          jenjang: classDraft.jenjang,
+          mapel: classDraft.mapel,
+        };
+        setClasses((prev) => [created, ...prev]);
+        setSelectedClassId(created.id);
       }
-      setSelectedClassId(newClass.id);
+      setApiFeedback("");
+      closeClassForm();
+    } catch (err) {
+      setClassFormError(err.message || "Gagal menyimpan kelas ke server.");
     }
-
-    closeClassForm();
   };
 
   const openStudentForm = (mode, student = null) => {
@@ -282,97 +302,92 @@ export default function KelasSiswa({
     setStudentFormError("");
   };
 
-  const handleSaveStudent = (event) => {
+  const handleSaveStudent = async (event) => {
     event.preventDefault();
     if (!selectedClass) return;
 
     const trimmedName = studentDraft.nama.trim();
-    const trimmedNis = studentDraft.nis.trim();
+    const trimmedNis =
+      studentDraft.nis.trim() ||
+      `NIS-${Math.floor(100000 + Math.random() * 900000)}`;
+
     if (!trimmedName) {
       setStudentFormError("Nama siswa wajib diisi.");
       return;
     }
 
-    const duplicateNis =
-      trimmedNis &&
-      classStudents.some(
-        (student) =>
-          student.id !== editingStudentId &&
-          (student.nis || "").toLocaleLowerCase() ===
-            trimmedNis.toLocaleLowerCase()
-      );
+    const duplicateNis = classStudents.some(
+      (student) =>
+        student.id !== editingStudentId &&
+        (student.nis || "").toLocaleLowerCase() ===
+          trimmedNis.toLocaleLowerCase()
+    );
     if (duplicateNis) {
       setStudentFormError("NIS tersebut sudah terdaftar di kelas ini.");
       return;
     }
 
-    const updatedStudent = {
-      id: editingStudentId ?? Date.now(),
-      kelasId: selectedClass.id,
-      nama: trimmedName,
-      nis: trimmedNis,
-      tim: studentDraft.tim,
-      status:
-        classStudents.find((student) => student.id === editingStudentId)
-          ?.status || "Aktif",
-    };
-
-    if (studentFormMode === "edit") {
-      if (isControlled) {
-        onUpdateStudents?.([updatedStudent]);
-      } else {
-        setLocalStudents((prev) =>
-          prev.map((item) =>
-            item.id === updatedStudent.id ? updatedStudent : item
-          )
+    try {
+      if (studentFormMode === "edit") {
+        const updatedRow = await ubahSiswa(editingStudentId, {
+          nama: trimmedName,
+          nis: trimmedNis,
+          timDefault: mapTimKeKode(studentDraft.tim),
+        });
+        const normalized = normalizeSiswa(updatedRow);
+        setStudents((prev) =>
+          prev.map((item) => (item.id === normalized.id ? normalized : item))
         );
+      } else {
+        const createdRow = await tambahSiswa(selectedClass.id, {
+          nama: trimmedName,
+          nis: trimmedNis,
+          timDefault: mapTimKeKode(studentDraft.tim),
+        });
+        const normalized = normalizeSiswa(createdRow);
+        setStudents((prev) => [...prev, normalized]);
       }
-    } else if (isControlled) {
-      onAddStudent?.(updatedStudent);
-    } else {
-      setLocalStudents((prev) => [...prev, updatedStudent]);
+      closeStudentForm();
+    } catch (err) {
+      setStudentFormError(err.message || "Gagal menyimpan data siswa.");
     }
-
-    closeStudentForm();
   };
 
-  const handleDeleteClass = () => {
+  const handleDeleteClass = async () => {
     if (!selectedClass) return;
     const confirmation = window.confirm(
       `Hapus ${selectedClass.nama} beserta ${classStudents.length} siswa?`
     );
     if (!confirmation) return;
 
-    if (isControlled) {
-      onDeleteClass?.(selectedClass.id);
-    } else {
-      setLocalClasses((prev) =>
+    try {
+      await hapusKelas(selectedClass.id);
+      setClasses((prev) =>
         prev.filter((item) => item.id !== selectedClass.id)
       );
-      setLocalStudents((prev) =>
+      setStudents((prev) =>
         prev.filter((student) => student.kelasId !== selectedClass.id)
       );
-    }
-
-    setSelectedClassId(null);
-    setSearchQuery("");
-    closeClassForm();
-    closeStudentForm();
-  };
-
-  const handleDeleteStudent = (student) => {
-    if (window.confirm(`Hapus data siswa ${student.nama}?`)) {
-      if (isControlled) {
-        onDeleteStudent?.(student.id);
-      } else {
-        setLocalStudents((prev) =>
-          prev.filter((item) => item.id !== student.id)
-        );
-      }
+      setSelectedClassId(null);
+      setSearchQuery("");
+      closeClassForm();
+      closeStudentForm();
+    } catch (err) {
+      alert(err.message || "Gagal menghapus kelas.");
     }
   };
 
-  const handleRandomizeTeams = () => {
+  const handleDeleteStudent = async (student) => {
+    if (!window.confirm(`Hapus data siswa ${student.nama}?`)) return;
+    try {
+      await hapusSiswa(student.id);
+      setStudents((prev) => prev.filter((item) => item.id !== student.id));
+    } catch (err) {
+      alert(err.message || "Gagal menghapus siswa.");
+    }
+  };
+
+  const handleRandomizeTeams = async () => {
     const shuffledStudents = [...classStudents];
     for (let index = shuffledStudents.length - 1; index > 0; index -= 1) {
       const randomIndex = Math.floor(Math.random() * (index + 1));
@@ -387,15 +402,21 @@ export default function KelasSiswa({
       tim: TIM_OPTIONS[index % TIM_OPTIONS.length],
     }));
 
-    if (isControlled) {
-      onUpdateStudents?.(updatedStudents);
-    } else {
-      const updatedMap = new Map(
-        updatedStudents.map((student) => [student.id, student])
+    const updatedMap = new Map(
+      updatedStudents.map((student) => [student.id, student])
+    );
+    setStudents((prev) =>
+      prev.map((student) => updatedMap.get(student.id) || student)
+    );
+
+    try {
+      await Promise.all(
+        updatedStudents.map((student) =>
+          ubahSiswa(student.id, { timDefault: mapTimKeKode(student.tim) })
+        )
       );
-      setLocalStudents((prev) =>
-        prev.map((student) => updatedMap.get(student.id) || student)
-      );
+    } catch (err) {
+      console.warn("Gagal menyimpan pembagian tim ke server:", err.message);
     }
   };
 
@@ -411,8 +432,13 @@ export default function KelasSiswa({
             Kelas &amp; siswa
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Kelola kelas, data siswa, dan pembagian tim untuk sesi game.
+            Kelola kelas, data siswa, dan pembagian tim yang tersinkron ke MySQL.
           </p>
+          {apiFeedback && (
+            <p className="mt-1 text-xs font-medium text-amber-600">
+              {apiFeedback}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-3">
           <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -420,7 +446,7 @@ export default function KelasSiswa({
               Kelas
             </span>
             <span className="text-xl font-extrabold text-slate-900">
-              {activeClasses.length}
+              {classes.length}
             </span>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
@@ -428,7 +454,7 @@ export default function KelasSiswa({
               Siswa
             </span>
             <span className="text-xl font-extrabold text-slate-900">
-              {activeStudents.length}
+              {students.length}
             </span>
           </div>
         </div>
@@ -574,13 +600,19 @@ export default function KelasSiswa({
             </form>
           )}
 
-          {activeClasses.length ? (
+          {loadingKelas && classes.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">
+              Memuat daftar kelas...
+            </p>
+          ) : classes.length ? (
             <div className="max-h-[34rem] space-y-2 overflow-y-auto pr-1">
-              {activeClasses.map((item) => {
+              {classes.map((item) => {
                 const isSelected = selectedClass?.id === item.id;
-                const studentCount = activeStudents.filter(
+                const loadedCount = students.filter(
                   (student) => student.kelasId === item.id
                 ).length;
+                const studentCount =
+                  loadedCount > 0 ? loadedCount : item.jumlahSiswa || 0;
 
                 return (
                   <button
@@ -741,7 +773,7 @@ export default function KelasSiswa({
                           }));
                           setStudentFormError("");
                         }}
-                        placeholder="Nomor induk (opsional)"
+                        placeholder="Contoh: 20261011"
                         className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
                       />
                     </label>
@@ -796,7 +828,9 @@ export default function KelasSiswa({
                 <div>
                   <h3 className="font-bold text-slate-900">Daftar siswa</h3>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {classStudents.length} siswa terdaftar di kelas ini.
+                    {loadingSiswa
+                      ? "Memuat data siswa dari MySQL..."
+                      : `${classStudents.length} siswa terdaftar di kelas ini.`}
                   </p>
                 </div>
                 <label className="relative block w-full sm:max-w-xs">
