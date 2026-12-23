@@ -1,4 +1,4 @@
-import db from "../config/database.js"; // sesuaikan nama file koneksi db milik Zaki jika berbeda
+import db from "../config/db.js"; // sesuaikan nama file koneksi db milik Zaki jika berbeda
 
 const laporanModel = {
   // Mengambil ringkasan statistik 4 kartu atas
