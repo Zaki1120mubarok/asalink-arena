@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   LayoutGrid,
   PlusCircle,
+  BookOpen,
   Gamepad2,
   Users,
   BarChart3,
@@ -13,6 +14,7 @@ import {
 
 const SUPPORTED_PAGES = new Set([
   "beranda",
+  "bank-soal",
   "tambah-soal",
   "sesi-game",
   "kelas",
@@ -25,6 +27,7 @@ export default function Sidebar({ activePage, setActivePage }) {
 
   const menus = [
     { id: "beranda", label: "Beranda", icon: LayoutGrid },
+    { id: "bank-soal", label: "Bank Soal", icon: BookOpen },
     { id: "tambah-soal", label: "Tambah soal", icon: PlusCircle },
     {
       id: "sesi-game",

@@ -13,21 +13,14 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { gameApi } from "../lib/gameApi";
+import { mergeServerStudents } from "../lib/studentRegistry";
 
 const JENJANG_OPTIONS = ["SD", "SMP", "SMA", "SMK", "Lainnya"];
 const TAHUN_AJARAN_OPTIONS = [
   "2026/2027 · Ganjil",
   "2026/2027 · Genap",
   "2027/2028 · Ganjil",
-];
-const MAPEL_OPTIONS = [
-  "Umum",
-  "Matematika",
-  "Bahasa Indonesia",
-  "Bahasa Inggris",
-  "IPA",
-  "IPS",
-  "Informatika",
 ];
 const TIM_OPTIONS = ["Komering", "Ogan"];
 
@@ -152,6 +145,30 @@ export default function KelasSiswa({
       localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(localStudents));
     }
   }, [isControlled, localStudents]);
+
+  useEffect(() => {
+    if (isControlled) return;
+    let active = true;
+    gameApi("/siswa/game")
+      .then((serverStudents) => {
+        if (!active) return;
+        mergeServerStudents(serverStudents);
+        try {
+          const parsed = JSON.parse(
+            localStorage.getItem(STORAGE_STUDENTS_KEY) ?? "[]"
+          );
+          if (Array.isArray(parsed)) setLocalStudents(parsed);
+        } catch {
+          // Keep the existing local student list.
+        }
+      })
+      .catch(() => {
+        // The local student list remains available if the server is offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, [isControlled]);
 
   const activeClasses = isControlled ? classes : localClasses;
   const activeStudents = isControlled ? students : localStudents;
@@ -532,7 +549,8 @@ export default function KelasSiswa({
 
               <label className="block text-xs font-semibold text-slate-600">
                 Mata pelajaran
-                <select
+                <input
+                  type="text"
                   value={classDraft.mapel}
                   onChange={(event) =>
                     setClassDraft((prev) => ({
@@ -540,14 +558,10 @@ export default function KelasSiswa({
                       mapel: event.target.value,
                     }))
                   }
+                  maxLength={80}
+                  placeholder="Contoh: Matematika"
                   className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal text-slate-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                >
-                  {MAPEL_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
 
               {classFormError && (

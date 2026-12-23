@@ -5,8 +5,6 @@ import {
   FileText,
   CheckCircle2,
   Star,
-  Zap,
-  Grid,
   Sparkles,
 } from "lucide-react";
 import RightPanel from "../components/rightpanel";
@@ -16,10 +14,10 @@ export default function Beranda({
   notifications,
   invitations,
   onAcceptInvite,
+  onNavigateGame,
   onNavigateTambah,
 }) {
   const [selectedTile, setSelectedTile] = useState(5);
-  const [activeMode, setActiveMode] = useState("Speed Clash");
 
   // Statistik otomatis dari state soal
   const totalSoal = questions.length;
@@ -48,9 +46,7 @@ export default function Beranda({
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-arena-purple">
-              Web II • Dashboard Bank Soal
-            </span>
+
             <h2 className="text-2xl font-extrabold text-arena-black">
               Beranda Arena Kelas
             </h2>
@@ -83,9 +79,7 @@ export default function Beranda({
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
-                  onClick={() =>
-                    alert(`Memulai sesi game mode: ${activeMode}!`)
-                  }
+                  onClick={onNavigateGame}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-arena-orange hover:bg-orange-500 text-arena-white font-bold text-sm shadow-orange transition transform hover:-translate-y-0.5"
                 >
                   Buat sesi game
@@ -182,128 +176,6 @@ export default function Beranda({
           </div>
         </section>
 
-        {/* Pilihan Mode Arena Game */}
-        <section className="space-y-3">
-          <h3 className="text-sm font-bold text-arena-black">
-            Pilih Mode Permainan Arena
-          </h3>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Speed Clash */}
-            <div
-              className={`bg-arena-white rounded-2xl p-5 border transition flex items-center justify-between gap-4 ${
-                activeMode === "Speed Clash"
-                  ? "border-arena-orange ring-2 ring-arena-orange/20"
-                  : "border-slate-200/80"
-              }`}
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-arena-orange text-arena-white font-black text-base flex items-center justify-center shrink-0 shadow-orange">
-                  SC
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-sm text-arena-black">
-                      Speed Clash
-                    </h4>
-                    <Zap className="w-3.5 h-3.5 text-arena-orange fill-arena-orange" />
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Adu cepat menjawab benar untuk meraih skor beruntun tertinggi.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setActiveMode("Speed Clash")}
-                className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                  activeMode === "Speed Clash"
-                    ? "bg-arena-orange text-arena-white"
-                    : "bg-arena-surface text-arena-black hover:bg-arena-orange hover:text-arena-white"
-                }`}
-              >
-                {activeMode === "Speed Clash" ? "Dipakai" : "Pakai"}
-              </button>
-            </div>
-
-            {/* Territory Grid */}
-            <div
-              className={`bg-arena-white rounded-2xl p-5 border transition flex items-center justify-between gap-4 ${
-                activeMode === "Territory Grid"
-                  ? "border-arena-blue ring-2 ring-arena-electric/40"
-                  : "border-slate-200/80"
-              }`}
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-arena-blue to-arena-purple text-arena-electric font-black text-base flex items-center justify-center shrink-0">
-                  TG
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-sm text-arena-black">
-                      Territory Grid
-                    </h4>
-                    <Grid className="w-3.5 h-3.5 text-arena-blue" />
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Kuasai petak arena kelas secara tim melalui strategi jawaban.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setActiveMode("Territory Grid")}
-                className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition ${
-                  activeMode === "Territory Grid"
-                    ? "bg-arena-blue text-arena-white"
-                    : "bg-arena-surface text-arena-black hover:bg-arena-blue hover:text-arena-white"
-                }`}
-              >
-                {activeMode === "Territory Grid" ? "Dipakai" : "Pakai"}
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Daftar Soal Terbaru di Bank Soal */}
-        <section className="bg-arena-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-sm text-arena-black">
-              Daftar Soal Terbaru ({totalSoal})
-            </h3>
-            <button
-              onClick={onNavigateTambah}
-              className="text-xs font-bold text-arena-blue hover:text-arena-purple transition"
-            >
-              + Tambah Soal
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {questions.map((q) => (
-              <div
-                key={q.id}
-                className="p-4 rounded-xl bg-arena-surface/70 border border-slate-200/60 hover:border-arena-blue/40 transition"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-arena-black text-arena-electric">
-                      {q.mapel}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-arena-purple/10 text-arena-purple">
-                      {q.bloom}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-arena-orange/10 text-arena-orange">
-                      {q.kesulitan} • {q.durasi}d
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-bold text-emerald-600">
-                    Kunci: {q.kunci}
-                  </span>
-                </div>
-                <p className="text-sm font-medium text-arena-black">{q.teks}</p>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
 
       {/* Panel Samping Kanan */}

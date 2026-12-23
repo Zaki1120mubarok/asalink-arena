@@ -1,6 +1,7 @@
 export const initialQuestions = [
   {
     id: 1,
+    kelasId: 1,
     mapel: "Matematika",
     bab: "Bab 3 - Barisan dan deret",
     tipe: "Pilihan ganda",
@@ -15,6 +16,7 @@ export const initialQuestions = [
   },
   {
     id: 2,
+    kelasId: 1,
     mapel: "Informatika",
     bab: "Bab 2 - Algoritma & Pemrograman",
     tipe: "Pilihan ganda",
@@ -29,6 +31,7 @@ export const initialQuestions = [
   },
   {
     id: 3,
+    kelasId: 1,
     mapel: "Fisika",
     bab: "Bab 1 - Kinematika Gerak",
     tipe: "Pilihan ganda",

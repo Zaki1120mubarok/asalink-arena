@@ -1,34 +1,84 @@
-import React from "react";
-import { BarChart3, BookOpen, GraduationCap, Users } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { BarChart3, BookOpen, GraduationCap, Users, Trophy } from "lucide-react";
+import { gameApi } from "../lib/gameApi";
+
+const STORAGE_CLASSES_KEY = "asalink_arena_classes";
+const STORAGE_STUDENTS_KEY = "asalink_arena_students";
+const STORAGE_QUESTION_KEY = "asalink_arena_question_bank";
+
+function loadArray(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function Laporan({
   questions = [],
   classes = [],
   students = [],
 }) {
-  const reviewedQuestions = questions.filter((question) => question.reviewed);
-  const classRows = classes.map((item) => ({
+  const [laporanGame, setLaporanGame] = useState({
+    totalSesi: 0,
+    totalPeserta: 0,
+    totalSoalTerlaksana: 0,
+    hasil: [],
+  });
+  const [laporanError, setLaporanError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const muatLaporan = async () => {
+      try {
+        const data = await gameApi("/laporan");
+        if (active) {
+          setLaporanGame(data);
+          setLaporanError("");
+        }
+      } catch (error) {
+        if (active) setLaporanError(error.message);
+      }
+    };
+    muatLaporan();
+    const timer = window.setInterval(muatLaporan, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  const activeQuestions =
+    questions.length ? questions : loadArray(STORAGE_QUESTION_KEY);
+  const activeClasses = classes.length ? classes : loadArray(STORAGE_CLASSES_KEY);
+  const activeStudents =
+    students.length ? students : loadArray(STORAGE_STUDENTS_KEY);
+  const reviewedQuestions = activeQuestions.filter(
+    (question) => question.reviewed
+  );
+  const classRows = activeClasses.map((item) => ({
     ...item,
-    studentCount: students.filter((student) => student.kelasId === item.id)
+    studentCount: activeStudents.filter((student) => student.kelasId === item.id)
       .length,
   }));
 
   const summaries = [
     {
       label: "Total kelas",
-      value: classes.length,
+      value: activeClasses.length,
       icon: GraduationCap,
       color: "text-indigo-600 bg-indigo-50",
     },
     {
       label: "Total siswa",
-      value: students.length,
+      value: activeStudents.length,
       icon: Users,
       color: "text-cyan-700 bg-cyan-50",
     },
     {
       label: "Total soal",
-      value: questions.length,
+      value: activeQuestions.length,
       icon: BookOpen,
       color: "text-violet-600 bg-violet-50",
     },
@@ -127,12 +177,80 @@ export default function Laporan({
         )}
       </section>
 
-      <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
-        <h2 className="font-bold text-amber-900">Hasil permainan</h2>
-        <p className="mt-1 text-sm leading-6 text-amber-800">
-          Hasil dan skor permainan belum tersedia karena aplikasi saat ini belum
-          menyimpan riwayat sesi atau nilai pemain.
-        </p>
+      <section className="rounded-3xl border border-amber-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-bold text-amber-900">
+              <Trophy className="h-5 w-5" />
+              Hasil permainan
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Nilai otomatis diperbarui setelah siswa menyelesaikan seluruh soal.
+            </p>
+          </div>
+          <div className="flex gap-2 text-xs">
+            <span className="rounded-full bg-indigo-50 px-3 py-1.5 font-bold text-indigo-700">
+              {laporanGame.totalSesi} sesi
+            </span>
+            <span className="rounded-full bg-emerald-50 px-3 py-1.5 font-bold text-emerald-700">
+              {laporanGame.totalPeserta} peserta selesai
+            </span>
+          </div>
+        </div>
+
+        {laporanError ? (
+          <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-sm text-rose-700">
+            {laporanError}
+          </p>
+        ) : laporanGame.hasil.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs text-slate-500">
+                  <th className="px-3 py-3 font-semibold">Nama siswa</th>
+                  <th className="px-3 py-3 font-semibold">NIS</th>
+                  <th className="px-3 py-3 font-semibold">Kelas / sesi</th>
+                  <th className="px-3 py-3 text-center font-semibold">Benar</th>
+                  <th className="px-3 py-3 text-center font-semibold">Salah</th>
+                  <th className="px-3 py-3 text-right font-semibold">Skor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {laporanGame.hasil.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="border-b border-slate-100 last:border-0"
+                  >
+                    <td className="px-3 py-3 font-semibold text-slate-800">
+                      {item.namaPeserta}
+                    </td>
+                    <td className="px-3 py-3 text-slate-600">{item.nis}</td>
+                    <td className="px-3 py-3 text-slate-600">
+                      {item.kelasNama || "—"}
+                      <span className="block text-xs text-slate-400">
+                        {item.namaSesi} • {item.kodeSesi}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-center font-bold text-emerald-700">
+                      {item.jumlahBenar}
+                    </td>
+                    <td className="px-3 py-3 text-center font-bold text-rose-600">
+                      {item.jumlahSalah}
+                    </td>
+                    <td className="px-3 py-3 text-right text-lg font-black text-indigo-700">
+                      {item.skor}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
+            Belum ada hasil permainan. Hasil akan muncul otomatis setelah siswa
+            menyelesaikan soal.
+          </p>
+        )}
       </section>
     </div>
   );

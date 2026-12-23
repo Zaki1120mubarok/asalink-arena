@@ -1,0 +1,42 @@
+[
+  {
+    "id": "game-1797961063354-1",
+    "kelasId": "1797436409616",
+    "nama": "Mas Aul",
+    "nis": "23456",
+    "tim": "Komering",
+    "status": "Aktif"
+  },
+  {
+    "id": "game-1797961073039-2",
+    "kelasId": "1797436409616",
+    "nama": "rty",
+    "nis": "8765",
+    "tim": "Komering",
+    "status": "Aktif"
+  },
+  {
+    "id": "game-1797961098516-3",
+    "kelasId": "1797436409616",
+    "nama": "ry",
+    "nis": "09876",
+    "tim": "Komering",
+    "status": "Aktif"
+  },
+  {
+    "id": "game-1798005525022-4",
+    "kelasId": "1",
+    "nama": "yama",
+    "nis": "12345",
+    "tim": "Komering",
+    "status": "Aktif"
+  },
+  {
+    "id": "game-1798005560798-5",
+    "kelasId": "1",
+    "nama": "ana",
+    "nis": "14567",
+    "tim": "Komering",
+    "status": "Aktif"
+  }
+]
