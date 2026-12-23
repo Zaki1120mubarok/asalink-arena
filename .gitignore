@@ -8,3 +8,5 @@ backend/prisma/dev.db-journal
 
 frontend/.env
 backend/.env
+
+frontend/.github/

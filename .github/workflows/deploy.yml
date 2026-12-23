@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - zaki
-      - main
   workflow_dispatch:
 
 permissions:
