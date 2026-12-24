@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { gameApi } from "../lib/gameApi";
-import { saveStudentFromGame } from "../lib/studentRegistry";
 
 function getEntryCellKeys(entry) {
   return Array.from({ length: entry.answerLength }, (_, index) =>
@@ -108,11 +107,6 @@ export default function GameSiswa({ kode }) {
       const participant = await gameApi(`/sesi/game/${kode}/peserta`, {
         method: "POST",
         body: { nama, nis },
-      });
-      saveStudentFromGame({
-        kelasId: participant.kelasId ?? room?.kelasId,
-        nama: participant.nama,
-        nis: participant.nis,
       });
       setPlayer(participant);
     } catch (requestError) {

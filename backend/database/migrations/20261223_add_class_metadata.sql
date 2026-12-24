@@ -1,0 +1,5 @@
+USE dolan;
+
+ALTER TABLE kelas
+  ADD COLUMN jenjang VARCHAR(20) NOT NULL DEFAULT 'Lainnya' AFTER nama,
+  ADD COLUMN mapel VARCHAR(80) NOT NULL DEFAULT 'Umum' AFTER tahun_ajaran;

@@ -1,12 +1,7 @@
 import pool from "../config/db.js";
-import { daftarSiswaGamePerKelas } from "../models/siswa.model.js";
 
-export function getSiswaGame(_req, res) {
-  const kelasId = _req.query.kelasId;
-  res.json({
-    data: daftarSiswaGamePerKelas(kelasId),
-    pesan: "Daftar siswa game berhasil diambil",
-  });
+export function getSiswaGame(req, res, next) {
+  return getAllSiswa(req, res, next);
 }
 
 function getGuruId(req, res) {

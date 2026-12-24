@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { gameApi } from "../lib/gameApi";
 import {
-  getChaptersForSubject,
   getStoredClasses,
   getSubjectsForClass,
 } from "../data/kelasMapel";
@@ -48,14 +47,22 @@ function hasUsableCrosswordAnswer(question) {
 
 export default function SesiGame({
   questions = [],
+  classes: suppliedClasses,
+  subjects = [],
   initialMode = "speed-clash",
   initialKelasId = "",
   initialMapel = "",
   initialBab = "",
+  initialJumlahSoal = 5,
+  initialDurasi = 30,
   onBackToModes,
   onAddQuestion,
+  replayCode = "",
+  replayHostToken = "",
 }) {
-  const [classes] = useState(getStoredClasses);
+  const classes = Array.isArray(suppliedClasses)
+    ? suppliedClasses
+    : getStoredClasses();
   const essayOnlyMode = ["essay", "crossword", "spinning"].includes(initialMode);
   const essayQuestionPool = questions.filter(
     (question) => isEssayQuestion(question) && hasEssayAnswer(question)
@@ -86,7 +93,7 @@ export default function SesiGame({
               .filter(Boolean)
           ),
         ].sort((first, second) => first.localeCompare(second, "id"))
-      : getSubjectsForClass(classId, classes);
+      : getSubjectsForClass(classId, classes, subjects, questions);
   const [namaSesi, setNamaSesi] = useState("");
   const [kelasId, setKelasId] = useState(defaultKelasId);
   const [mapel, setMapel] = useState(
@@ -111,20 +118,36 @@ export default function SesiGame({
   const questionsForMapel = questionsForClass.filter(
     (question) => question.mapel === mapel
   );
-  const babOptions = essayOnlyMode
-    ? [
-        ...new Set(
-          essayQuestionPool
-            .filter(
-              (question) =>
-                String(question.kelasId ?? classes[0]?.id) === String(kelasId) &&
-                question.mapel === mapel
-            )
-            .map((question) => question.bab)
-            .filter(Boolean)
-        ),
-      ].sort((first, second) => first.localeCompare(second, "id"))
-    : getChaptersForSubject(kelasId, mapel, classes);
+  const babOptions = [
+    ...new Set(questionsForMapel.map((question) => question.bab).filter(Boolean)),
+  ].sort((first, second) => first.localeCompare(second, "id"));
+  useEffect(() => {
+    if (
+      classes.length &&
+      !classes.some((kelas) => String(kelas.id) === String(kelasId))
+    ) {
+      setKelasId(defaultKelasId);
+    }
+  }, [classes, defaultKelasId, kelasId]);
+  useEffect(() => {
+    if (!mapelOptions.length) return;
+    if (!mapelOptions.includes(mapel)) {
+      setMapel(
+        mapelOptions.includes(initialMapel) ? initialMapel : mapelOptions[0]
+      );
+    }
+  }, [initialMapel, mapel, mapelOptions]);
+  useEffect(() => {
+    if (
+      initialBab &&
+      babOptions.includes(initialBab) &&
+      !babOptions.includes(bab)
+    ) {
+      setBab(initialBab);
+    } else if (bab && babOptions.length && !babOptions.includes(bab)) {
+      setBab("");
+    }
+  }, [bab, babOptions, initialBab]);
   const questionsForBab = questionsForMapel.filter(
     (question) => question.bab === bab
   );
@@ -140,7 +163,7 @@ export default function SesiGame({
     (question) => isEssayQuestion(question) && hasEssayAnswer(question)
   );
   const playableQuestions = essayOnlyMode ? essayQuestions : choiceQuestions;
-  const [jumlahSoal, setJumlahSoal] = useState(5);
+  const [jumlahSoal, setJumlahSoal] = useState(initialJumlahSoal);
   const candidateQuestions = playableQuestions.slice(0, jumlahSoal);
   const crosswordCandidates = useMemo(
     () =>
@@ -174,7 +197,7 @@ export default function SesiGame({
   const remainingSpinnerIndexes = spinnerQuestions
     .map((_, index) => index)
     .filter((index) => !usedSpinnerQuestionIndexes.includes(index));
-  const [durasi, setDurasi] = useState(30);
+  const [durasi, setDurasi] = useState(initialDurasi);
   const crosswordValid =
     !crosswordPuzzle ||
     (candidateQuestions.length >= 2 &&
@@ -190,6 +213,39 @@ export default function SesiGame({
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (!replayCode || !replayHostToken) return;
+    let active = true;
+    gameApi(`/sesi/game/${replayCode}/detail`)
+      .then((detail) => {
+        if (!active) return;
+        setNamaSesi(detail.nama);
+        setKelasId(String(detail.kelasId));
+        setMapel(detail.soal?.[0]?.mapel ?? "");
+        setBab(detail.soal?.[0]?.bab ?? "");
+        setMode(detail.mode);
+        setDurasi(detail.durasi);
+        setSesi({
+          kode: replayCode,
+          hostToken: replayHostToken,
+          nama: detail.nama,
+          kelasId: detail.kelasId,
+          kelasNama: detail.kelasNama,
+          mode: detail.mode,
+          durasi: detail.durasi,
+          jumlahSoal: detail.soal?.length ?? 0,
+          crossword: detail.crossword,
+        });
+        setStatusSesi(detail);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [replayCode, replayHostToken]);
 
   const daftarJumlahSoal = [5, 10, 15, 20].filter(
     (jumlah) => jumlah <= playableQuestions.length
@@ -406,6 +462,7 @@ export default function SesiGame({
           </p>
         </div>
       </header>
+
 
       {error && (
         <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
@@ -841,7 +898,7 @@ export default function SesiGame({
           <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <div>
               <p className="text-sm font-bold uppercase tracking-wider text-indigo-600">
-                {selectedClass?.nama ?? sesi.kelasNama}
+                {sesi.kelasNama ?? selectedClass?.nama}
               </p>
               <h2 className="mt-1 text-2xl font-black text-slate-900">{sesi.nama}</h2>
               <p className="mt-2 text-sm text-slate-500">
@@ -855,9 +912,9 @@ export default function SesiGame({
               </p>
             </div>
 
-            {sesi.mode !== "spinning" && <div className="rounded-2xl bg-slate-50 p-4">
+            <div className="rounded-2xl bg-slate-50 p-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-slate-900">Siswa di ruang tunggu</h3>
+                <h3 className="font-bold text-slate-900">Siswa yang bergabung</h3>
                 <span className="rounded-full bg-indigo-100 px-3 py-1 text-sm font-black text-indigo-700">
                   {peserta.length}
                 </span>
@@ -883,7 +940,7 @@ export default function SesiGame({
                   Belum ada siswa. Minta siswa memindai QR untuk bergabung.
                 </p>
               )}
-            </div>}
+            </div>
 
             {statusSesi?.status === "menunggu" &&
               sesi.mode !== "spinning" &&

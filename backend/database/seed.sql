@@ -1,12 +1,12 @@
 USE dolan;
 
--- Password akun guru default: secret
+-- Password akun guru default: admin
 INSERT INTO guru (id, nama, email, password_hash, mapel, sekolah) VALUES
-(1, 'Budi Santoso, S.Pd.', 'guru@dolan.id', '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'Informatika', 'SMA Negeri 1 Belitang');
+(1, 'Budi Santoso, S.Pd.', 'mryansyifaul@gmail.com', '$2a$10$XizmXJ/m.2YJC8iiFIycXOlKU.jpphN6pL.qDQFEJTKp54trTX26C', 'Informatika', 'SMA Negeri 1 Belitang');
 
-INSERT INTO kelas (id, guru_id, nama, tahun_ajaran, kode_gabung) VALUES
-(1, 1, 'XI IPA 1', '2026/2027 · Ganjil', 'KLS-7Q2'),
-(2, 1, 'XI IPS 1', '2026/2027 · Ganjil', 'KLS-9M4');
+INSERT INTO kelas (id, guru_id, nama, jenjang, tahun_ajaran, mapel, kode_gabung) VALUES
+(1, 1, 'XI IPA 1', 'SMA', '2026/2027 · Ganjil', 'Informatika', 'KLS-7Q2'),
+(2, 1, 'XI IPS 1', 'SMA', '2026/2027 · Ganjil', 'Informatika', 'KLS-9M4');
 
 INSERT INTO siswa (id, kelas_id, nama, nis, tim_default) VALUES
 (1, 1, 'Rara Anggraini', '20261001', 'A'),
@@ -31,9 +31,9 @@ INSERT INTO siswa (id, kelas_id, nama, nis, tim_default) VALUES
 (20, 2, 'Nanda Pratama', '20262010', 'B');
 
 INSERT INTO kuis (id, guru_id, judul, mapel, bab, kelas_sasaran, status) VALUES
-(1, 1, 'Algoritma & Pemrograman Dasar', 'Informatika', 'Bab 1 - Berpikir Komputasional', 'XI', 'siap'),
-(2, 1, 'Jaringan Komputer & Internet', 'Informatika', 'Bab 2 - Konektivitas', 'XI', 'siap'),
-(3, 1, 'Basis Data Relasional', 'Informatika', 'Bab 3 - SQL Dasar', 'XI', 'draf');
+(1, 1, 'Algoritma & Pemrograman Dasar', 'Informatika', 'Bab 1 - Berpikir Komputasional', '1', 'siap'),
+(2, 1, 'Jaringan Komputer & Internet', 'Informatika', 'Bab 2 - Konektivitas', '1', 'siap'),
+(3, 1, 'Basis Data Relasional', 'Informatika', 'Bab 3 - SQL Dasar', '1', 'draf');
 
 INSERT INTO soal (id, kuis_id, tipe, teks, bloom, kesulitan, durasi_detik, pembahasan) VALUES
 (1, 1, 'pilihan_ganda', 'Struktur kontrol yang menjalankan blok kode berulang kali selama kondisi terpenuhi disebut...', 'C1', 'mudah', 30, 'Perulangan (looping) mengeksekusi perintah berulang selama syarat bernilai benar.'),

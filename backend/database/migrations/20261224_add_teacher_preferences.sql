@@ -1,0 +1,13 @@
+USE dolan;
+
+CREATE TABLE IF NOT EXISTS pengaturan_guru (
+  guru_id INT PRIMARY KEY,
+  kelas_default_id INT NULL,
+  mapel_default VARCHAR(80) NOT NULL DEFAULT '',
+  bab_default VARCHAR(100) NOT NULL DEFAULT '',
+  jumlah_soal_default TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  durasi_default SMALLINT UNSIGNED NOT NULL DEFAULT 30,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (guru_id) REFERENCES guru(id) ON DELETE CASCADE,
+  FOREIGN KEY (kelas_default_id) REFERENCES kelas(id) ON DELETE SET NULL
+);

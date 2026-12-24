@@ -19,10 +19,15 @@ function formatKelas(row) {
   return {
     id: row.id,
     nama: row.nama,
+    jenjang: row.jenjang,
     tahunAjaran: row.tahunAjaran,
+    mapel: row.mapel,
     kode: row.kode,
   };
 }
+
+const KELAS_SELECT =
+  "SELECT id, nama, jenjang, tahun_ajaran AS tahunAjaran, mapel, kode_gabung AS kode";
 
 function buatKodeGabung() {
   return `KLS-${randomBytes(4).toString("hex").toUpperCase()}`;
@@ -34,7 +39,7 @@ export async function getAllKelas(req, res, next) {
 
   try {
     const [rows] = await pool.execute(
-      `SELECT id, nama, tahun_ajaran AS tahunAjaran, kode_gabung AS kode
+      `${KELAS_SELECT}
        FROM kelas
        WHERE guru_id = ?
        ORDER BY id DESC`,
@@ -57,7 +62,7 @@ export async function getKelasById(req, res, next) {
 
   try {
     const [rows] = await pool.execute(
-      `SELECT id, nama, tahun_ajaran AS tahunAjaran, kode_gabung AS kode
+      `${KELAS_SELECT}
        FROM kelas
        WHERE id = ? AND guru_id = ?
        LIMIT 1`,
@@ -84,6 +89,14 @@ export async function createKelas(req, res, next) {
       : typeof req.body?.tahun_ajaran === "string"
         ? req.body.tahun_ajaran.trim()
         : "";
+  const jenjang =
+    typeof req.body?.jenjang === "string" && req.body.jenjang.trim()
+      ? req.body.jenjang.trim()
+      : "Lainnya";
+  const mapel =
+    typeof req.body?.mapel === "string" && req.body.mapel.trim()
+      ? req.body.mapel.trim()
+      : "Umum";
 
   if (!nama || !tahunAjaran) {
     return res.status(400).json({
@@ -91,7 +104,12 @@ export async function createKelas(req, res, next) {
       pesan: "Nama kelas dan tahun ajaran wajib diisi",
     });
   }
-  if (nama.length > 100 || tahunAjaran.length > 50) {
+  if (
+    nama.length > 100 ||
+    tahunAjaran.length > 50 ||
+    jenjang.length > 20 ||
+    mapel.length > 80
+  ) {
     return res.status(400).json({
       data: null,
       pesan: "Nama kelas atau tahun ajaran terlalu panjang",
@@ -103,9 +121,9 @@ export async function createKelas(req, res, next) {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         const [result] = await pool.execute(
-          `INSERT INTO kelas (guru_id, nama, tahun_ajaran, kode_gabung)
-           VALUES (?, ?, ?, ?)`,
-          [guruId, nama, tahunAjaran, buatKodeGabung()]
+          `INSERT INTO kelas (guru_id, nama, jenjang, tahun_ajaran, mapel, kode_gabung)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [guruId, nama, jenjang, tahunAjaran, mapel, buatKodeGabung()]
         );
         insertId = result.insertId;
         break;
@@ -115,7 +133,7 @@ export async function createKelas(req, res, next) {
     }
 
     const [rows] = await pool.execute(
-      `SELECT id, nama, tahun_ajaran AS tahunAjaran, kode_gabung AS kode
+      `${KELAS_SELECT}
        FROM kelas
        WHERE id = ? AND guru_id = ?
        LIMIT 1`,
@@ -162,6 +180,24 @@ export async function updateKelas(req, res, next) {
     updates.push("tahun_ajaran = ?");
     values.push(tahunAjaran);
   }
+  if (Object.hasOwn(req.body ?? {}, "jenjang")) {
+    const jenjang =
+      typeof req.body.jenjang === "string" ? req.body.jenjang.trim() : "";
+    if (!jenjang || jenjang.length > 20) {
+      return res.status(400).json({ data: null, pesan: "Jenjang tidak valid" });
+    }
+    updates.push("jenjang = ?");
+    values.push(jenjang);
+  }
+  if (Object.hasOwn(req.body ?? {}, "mapel")) {
+    const mapel =
+      typeof req.body.mapel === "string" ? req.body.mapel.trim() : "";
+    if (!mapel || mapel.length > 80) {
+      return res.status(400).json({ data: null, pesan: "Mata pelajaran tidak valid" });
+    }
+    updates.push("mapel = ?");
+    values.push(mapel);
+  }
   if (!updates.length) {
     return res.status(400).json({
       data: null,
@@ -187,7 +223,7 @@ export async function updateKelas(req, res, next) {
     }
 
     const [rows] = await pool.execute(
-      `SELECT id, nama, tahun_ajaran AS tahunAjaran, kode_gabung AS kode
+      `${KELAS_SELECT}
        FROM kelas
        WHERE id = ? AND guru_id = ?
        LIMIT 1`,

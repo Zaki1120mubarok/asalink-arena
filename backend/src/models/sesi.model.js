@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { simpanHasilPeserta } from "./laporan.model.js";
+import pool from "../config/db.js";
 
 const sesiAktif = new Map();
 
@@ -28,6 +28,7 @@ export function buatSesi(data) {
   const sesi = {
     kode,
     hostToken,
+    guruId: data.guruId,
     nama: data.nama,
     kelasId: data.kelasId,
     kelasNama: data.kelasNama,
@@ -48,6 +49,41 @@ export function cariSesi(kode) {
   return sesiAktif.get(kode);
 }
 
+export async function pulihkanSesiRuntime(kode) {
+  const active = sesiAktif.get(kode);
+  if (active) return active;
+
+  const [rows] = await pool.execute(
+    "SELECT snapshot FROM game_sesi_runtime WHERE kode = ? LIMIT 1",
+    [kode]
+  );
+  if (!rows.length) return null;
+
+  const snapshot =
+    typeof rows[0].snapshot === "string"
+      ? JSON.parse(rows[0].snapshot)
+      : rows[0].snapshot;
+  const sesi = {
+    ...snapshot,
+    peserta: new Map(snapshot.peserta.map((peserta) => [peserta.id, peserta])),
+  };
+  sesiAktif.set(kode, sesi);
+  return sesi;
+}
+
+export async function simpanSesiRuntime(sesi) {
+  const snapshot = {
+    ...sesi,
+    peserta: [...sesi.peserta.values()],
+  };
+  await pool.execute(
+    `INSERT INTO game_sesi_runtime (kode, guru_id, snapshot, dibuat_pada)
+     VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE snapshot = VALUES(snapshot)`,
+    [sesi.kode, sesi.guruId, JSON.stringify(snapshot), new Date(sesi.dibuatPada)]
+  );
+}
+
 export function daftarPeserta(sesi) {
   return [...sesi.peserta.values()].map(({ id, nama, nis, skor, selesai }) => ({
     id,
@@ -59,10 +95,20 @@ export function daftarPeserta(sesi) {
 }
 
 export function gabungPeserta(sesi, nama, nis) {
-  const existing = [...sesi.peserta.values()].find(
-    (peserta) => peserta.nis.toLocaleLowerCase() === nis.toLocaleLowerCase()
+  const normalizedNama = nama.trim().toLocaleLowerCase("id");
+  const normalizedNis = nis.trim().toLocaleLowerCase("id");
+  const exactExisting = [...sesi.peserta.values()].find(
+    (peserta) =>
+      peserta.nis.trim().toLocaleLowerCase("id") === normalizedNis &&
+      peserta.nama.trim().toLocaleLowerCase("id") === normalizedNama
   );
-  if (existing) return { error: "NIS tersebut sudah masuk ke sesi ini" };
+  if (exactExisting) return { peserta: exactExisting, reused: true };
+
+  const existingNis = [...sesi.peserta.values()].find(
+    (peserta) =>
+      peserta.nis.trim().toLocaleLowerCase("id") === normalizedNis
+  );
+  if (existingNis) return { error: "NIS tersebut sudah masuk ke sesi ini" };
   if (sesi.status !== "menunggu") {
     return { error: "Sesi sudah dimulai dan tidak menerima peserta baru" };
   }
@@ -205,10 +251,6 @@ export function jawabSoal(sesi, peserta, nomorSoal, pilihan, waktuMs) {
   peserta.jawaban.push({ benar, pilihan, waktuMs, poin });
   peserta.selesai = peserta.jawaban.length === sesi.soal.length;
 
-  if (peserta.selesai) {
-    simpanHasilPeserta(sesi, peserta);
-  }
-
   if (
     [...sesi.peserta.values()].every((item) => item.selesai)
   ) {
@@ -225,9 +267,144 @@ export function jawabSoal(sesi, peserta, nomorSoal, pilihan, waktuMs) {
   };
 }
 
-export function hapusSesiLama() {
+export async function hapusSesiLama() {
   const batasWaktu = Date.now() - 24 * 60 * 60 * 1000;
   for (const [kode, sesi] of sesiAktif) {
     if (sesi.dibuatPada < batasWaktu) sesiAktif.delete(kode);
   }
+  await pool.execute(
+    "DELETE FROM game_sesi_runtime WHERE dibuat_pada < UTC_TIMESTAMP() - INTERVAL 1 DAY"
+  );
+}
+
+export async function daftarSesiGuru(guruId) {
+  const [rows] = await pool.execute(
+    `SELECT kode, snapshot
+     FROM game_sesi_runtime
+     WHERE guru_id = ?
+     ORDER BY dibuat_pada DESC`,
+    [guruId]
+  );
+  return rows.map((row) => {
+    const snapshot =
+      typeof row.snapshot === "string"
+        ? JSON.parse(row.snapshot)
+        : row.snapshot;
+    return {
+      kode: row.kode,
+      nama: snapshot.nama,
+      kelasId: snapshot.kelasId,
+      kelasNama: snapshot.kelasNama,
+      mode: snapshot.mode,
+      durasi: snapshot.durasi,
+      status: snapshot.status,
+      jumlahSoal: Array.isArray(snapshot.soal) ? snapshot.soal.length : 0,
+      jumlahPeserta: Array.isArray(snapshot.peserta)
+        ? snapshot.peserta.length
+        : snapshot.peserta && typeof snapshot.peserta.size === "number"
+          ? snapshot.peserta.size
+          : 0,
+      mapel: snapshot.soal?.[0]?.mapel ?? "",
+      bab: snapshot.soal?.[0]?.bab ?? "",
+      dibuatPada: snapshot.dibuatPada,
+      mulaiPada: snapshot.mulaiPada,
+    };
+  });
+}
+
+export async function ambilSnapshotSesiGuru(guruId, kode) {
+  const [rows] = await pool.execute(
+    "SELECT snapshot FROM game_sesi_runtime WHERE kode = ? AND guru_id = ? LIMIT 1",
+    [kode, guruId]
+  );
+  if (!rows.length) return null;
+  return typeof rows[0].snapshot === "string"
+    ? JSON.parse(rows[0].snapshot)
+    : rows[0].snapshot;
+}
+
+export async function perbaruiSesiGuru(guruId, kode, updates) {
+  const snapshot = await ambilSnapshotSesiGuru(guruId, kode);
+  if (!snapshot) {
+    const error = new Error("Sesi game tidak ditemukan");
+    error.status = 404;
+    throw error;
+  }
+  if (!["menunggu", "selesai"].includes(snapshot.status)) {
+    const error = new Error(
+      snapshot.status === "hitung-mundur"
+        ? "Sesi yang sudah akan dimulai tidak dapat diedit"
+        : "Sesi yang sedang berlangsung tidak dapat diedit"
+    );
+    error.status = 409;
+    throw error;
+  }
+
+  const sesi = cariSesi(kode);
+  if (sesi) {
+    sesi.nama = updates.nama;
+    sesi.kelasId = updates.kelasId;
+    sesi.kelasNama = updates.kelasNama;
+    sesi.durasi = updates.durasi;
+    if (updates.mode) sesi.mode = updates.mode;
+    if (updates.soal) sesi.soal = updates.soal;
+    if (updates.crossword !== undefined) sesi.crossword = updates.crossword;
+    if (updates.resetForReplay) {
+      sesi.status = "menunggu";
+      sesi.mulaiPada = null;
+      sesi.peserta = new Map();
+    }
+  }
+
+  const updated = {
+    ...snapshot,
+    nama: updates.nama,
+    kelasId: updates.kelasId,
+    kelasNama: updates.kelasNama,
+    durasi: updates.durasi,
+    mode: updates.mode ?? snapshot.mode,
+    soal: updates.soal ?? snapshot.soal,
+    crossword: updates.crossword ?? snapshot.crossword,
+  };
+  if (updates.resetForReplay) {
+    updated.status = "menunggu";
+    updated.mulaiPada = null;
+    updated.peserta = [];
+  }
+  await pool.execute(
+    `UPDATE game_sesi_runtime
+     SET snapshot = ?, diperbarui_pada = CURRENT_TIMESTAMP
+     WHERE kode = ? AND guru_id = ?`,
+    [JSON.stringify(updated), kode, guruId]
+  );
+  if (sesi) await simpanSesiRuntime(sesi);
+  return {
+    kode,
+    nama: updated.nama,
+    kelasId: updated.kelasId,
+    kelasNama: updated.kelasNama,
+    durasi: updated.durasi,
+    status: updated.status,
+    mode: updated.mode,
+    jumlahSoal: updated.soal?.length ?? 0,
+  };
+}
+
+export async function hapusSesiGuru(guruId, kode) {
+  const snapshot = await ambilSnapshotSesiGuru(guruId, kode);
+  if (!snapshot) {
+    const error = new Error("Sesi game tidak ditemukan");
+    error.status = 404;
+    throw error;
+  }
+  if (!["menunggu", "selesai"].includes(snapshot.status)) {
+    const error = new Error("Sesi yang sedang berlangsung tidak dapat dihapus");
+    error.status = 409;
+    throw error;
+  }
+  await pool.execute(
+    "DELETE FROM game_sesi_runtime WHERE kode = ? AND guru_id = ?",
+    [kode, guruId]
+  );
+  sesiAktif.delete(kode);
 }

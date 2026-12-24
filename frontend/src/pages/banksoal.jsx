@@ -9,6 +9,9 @@ function getQuestionType(question) {
 
 export default function BankSoal({
   questions,
+  classes: suppliedClasses,
+  subjects = [],
+  isLoading = false,
   onNavigateTambah,
   onNavigateEdit,
   initialFilters = {},
@@ -18,13 +21,17 @@ export default function BankSoal({
   const [selectedMapel, setSelectedMapel] = useState(initialFilters.mapel ?? "");
   const [selectedBab, setSelectedBab] = useState(initialFilters.bab ?? "");
   const [selectedType, setSelectedType] = useState("semua");
-  const [classes] = useState(getStoredClasses);
+  const classes = Array.isArray(suppliedClasses)
+    ? suppliedClasses
+    : getStoredClasses();
 
   const mapelOptions = useMemo(
     () => {
       const classSubjects = selectedKelasId
-        ? getSubjectsForClass(selectedKelasId, classes)
-        : classes.flatMap((kelas) => getSubjectsForClass(kelas.id, classes));
+        ? getSubjectsForClass(selectedKelasId, classes, subjects, questions)
+        : classes.flatMap((kelas) =>
+            getSubjectsForClass(kelas.id, classes, subjects, questions)
+          );
       const questionSubjects = questions
         .filter(
           (question) =>
@@ -35,7 +42,7 @@ export default function BankSoal({
       return [...new Set([...classSubjects, ...questionSubjects].filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "id"));
     },
-    [classes, questions, selectedKelasId]
+    [classes, questions, selectedKelasId, subjects]
   );
 
   const babOptions = useMemo(
@@ -235,7 +242,11 @@ export default function BankSoal({
           ))}
         </div>
 
-        {visibleQuestions.length ? (
+        {isLoading ? (
+          <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+            Memuat bank soal dari database...
+          </p>
+        ) : visibleQuestions.length ? (
           <div className="space-y-3">
             {visibleQuestions.map((question) => {
               const namaKelas = classes.find(

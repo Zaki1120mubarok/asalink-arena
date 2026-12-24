@@ -10,6 +10,7 @@ import {
   Settings,
   Zap,
   X,
+  LogOut,
 } from "lucide-react";
 
 const SUPPORTED_PAGES = new Set([
@@ -22,7 +23,7 @@ const SUPPORTED_PAGES = new Set([
   "pengaturan",
 ]);
 
-export default function Sidebar({ activePage, setActivePage }) {
+export default function Sidebar({ activePage, setActivePage, guru, onLogout }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const menus = [
@@ -41,7 +42,7 @@ export default function Sidebar({ activePage, setActivePage }) {
   ];
 
   return (
-    <aside className="sticky top-0 z-40 flex w-full shrink-0 flex-col justify-between border-b border-slate-800 bg-arena-black px-3 py-3 text-arena-white lg:h-dvh lg:w-64 lg:border-b-0 lg:border-r lg:p-5">
+    <aside className="sticky top-0 z-40 flex max-h-dvh w-full shrink-0 flex-col border-b border-slate-800 bg-arena-black px-3 py-3 text-arena-white lg:h-dvh lg:w-64 lg:border-b-0 lg:border-r lg:p-5">
       <div className="min-w-0">
         {/* Brand Header */}
         <div className="mb-2 flex items-center justify-between gap-3 px-1 lg:mb-8 lg:justify-start">
@@ -127,19 +128,46 @@ export default function Sidebar({ activePage, setActivePage }) {
               </button>
             );
           })}
+
+          <button
+            type="button"
+            className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl border border-rose-400/20 px-3.5 text-left text-sm font-semibold text-rose-200 transition hover:border-rose-400/40 hover:bg-rose-500/10 lg:hidden"
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              onLogout();
+            }}
+          >
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            Keluar
+          </button>
         </nav>
       </div>
 
-      {/* Bottom Status Card */}
-      <div className="mt-8 hidden rounded-2xl border border-arena-purple/40 bg-gradient-to-br from-slate-900 to-arena-black p-4 lg:block">
-        <div className="flex items-center gap-2 text-arena-electric text-xs font-semibold mb-1">
-          <Zap className="w-4 h-4 fill-arena-electric" />
-          Mode Arena Aktif
+      <div className="mt-3 hidden min-h-0 space-y-3 lg:block lg:mt-auto">
+        <div className="hidden rounded-2xl border border-arena-purple/40 bg-gradient-to-br from-slate-900 to-arena-black p-4 lg:block">
+          <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-arena-electric">
+            <Zap className="h-4 w-4 fill-arena-electric" />
+            Mode Arena Aktif
+          </div>
+          <p className="text-xs leading-relaxed text-slate-400">
+            Sinkronisasi otomatis dengan layar smartboard kelas.
+          </p>
         </div>
 
-        <p className="text-xs text-slate-400 leading-relaxed">
-          Sinkronisasi otomatis dengan layar smartboard kelas.
-        </p>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+          <p className="truncate text-sm font-semibold text-white">
+            {guru?.nama || "Guru"}
+          </p>
+          <p className="truncate text-xs text-slate-400">{guru?.email}</p>
+          <button
+            className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 px-3 text-sm font-semibold text-slate-200 transition hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-arena-electric"
+            onClick={onLogout}
+            type="button"
+          >
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            Keluar
+          </button>
+        </div>
       </div>
     </aside>
   );

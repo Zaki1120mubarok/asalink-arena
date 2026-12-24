@@ -1,70 +1,54 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import pool from "../config/db.js";
 
-const fileSiswa = fileURLToPath(
-  new URL("../../data/siswa.json", import.meta.url)
-);
-
-function muatSiswa() {
-  try {
-    const siswa = JSON.parse(readFileSync(fileSiswa, "utf8"));
-    return Array.isArray(siswa) ? siswa : [];
-  } catch {
-    return [];
-  }
-}
-
-let daftarSiswaGame = muatSiswa();
-
-function simpanSiswa() {
-  mkdirSync(dirname(fileSiswa), { recursive: true });
-  writeFileSync(fileSiswa, JSON.stringify(daftarSiswaGame, null, 2), "utf8");
-}
-
-export function daftarSiswaGamePerKelas(kelasId) {
-  if (kelasId !== undefined && kelasId !== null && kelasId !== "") {
-    return daftarSiswaGame.filter(
-      (item) => String(item.kelasId) === String(kelasId)
-    );
-  }
-  return [...daftarSiswaGame];
-}
-
-export function tambahAtauPerbaruiSiswaGame({ kelasId, nama, nis }) {
+export async function tambahAtauPerbaruiSiswaGame({
+  guruId,
+  kelasId,
+  nama,
+  nis,
+}) {
+  const parsedKelasId = Number(kelasId);
+  const normalizedNama = String(nama ?? "").trim();
   const normalizedNis = String(nis ?? "").trim();
-  const normalizedName = String(nama ?? "").trim();
-  if (!normalizedName || !normalizedNis) return null;
-
-  const existingIndex = daftarSiswaGame.findIndex(
-    (item) =>
-      String(item.kelasId) === String(kelasId) &&
-      String(item.nis).toLocaleLowerCase() ===
-        normalizedNis.toLocaleLowerCase()
-  );
-
-  if (existingIndex >= 0) {
-    daftarSiswaGame[existingIndex] = {
-      ...daftarSiswaGame[existingIndex],
-      nama: normalizedName,
-      nis: normalizedNis,
-      status: "Aktif",
-    };
-  } else {
-    daftarSiswaGame.push({
-      id: `game-${Date.now()}-${daftarSiswaGame.length + 1}`,
-      kelasId: String(kelasId),
-      nama: normalizedName,
-      nis: normalizedNis,
-      tim: "Komering",
-      status: "Aktif",
-    });
+  if (
+    !Number.isInteger(parsedKelasId) ||
+    parsedKelasId <= 0 ||
+    !normalizedNama ||
+    !normalizedNis
+  ) {
+    throw new Error("Data siswa untuk disimpan tidak valid");
   }
 
-  simpanSiswa();
-  return daftarSiswaGame[
-    existingIndex >= 0
-      ? existingIndex
-      : daftarSiswaGame.length - 1
-  ];
+  const [classes] = await pool.execute(
+    "SELECT id FROM kelas WHERE id = ? AND guru_id = ? LIMIT 1",
+    [parsedKelasId, guruId]
+  );
+  if (!classes.length) {
+    throw new Error("Kelas siswa tidak ditemukan");
+  }
+
+  const [exactExisting] = await pool.execute(
+    `SELECT id FROM siswa
+     WHERE kelas_id = ? AND LOWER(nama) = LOWER(?) AND LOWER(nis) = LOWER(?)
+     LIMIT 1`,
+    [parsedKelasId, normalizedNama, normalizedNis]
+  );
+  if (exactExisting.length) return exactExisting[0].id;
+
+  const [existingNis] = await pool.execute(
+    "SELECT id FROM siswa WHERE kelas_id = ? AND LOWER(nis) = LOWER(?) LIMIT 1",
+    [parsedKelasId, normalizedNis]
+  );
+  if (existingNis.length) {
+    await pool.execute(
+      "UPDATE siswa SET nama = ? WHERE id = ?",
+      [normalizedNama, existingNis[0].id]
+    );
+    return existingNis[0].id;
+  }
+
+  const [result] = await pool.execute(
+    "INSERT INTO siswa (kelas_id, nama, nis, tim_default) VALUES (?, ?, ?, 'A')",
+    [parsedKelasId, normalizedNama, normalizedNis]
+  );
+  return result.insertId;
 }

@@ -1,8 +1,15 @@
 import { Router } from "express";
-import { getLaporan } from "../controllers/laporan.controller.js";
+import {
+  deleteLaporan,
+  getLaporan,
+  updateLaporan,
+} from "../controllers/laporan.controller.js";
+import { authGuru } from "../middleware/authGuru.js";
 
 const router = Router();
 
-router.get("/", getLaporan);
+router.get("/", authGuru, getLaporan);
+router.put("/:id", authGuru, updateLaporan);
+router.delete("/:id", authGuru, deleteLaporan);
 
 export default router;

@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FileText, Loader2, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
 import {
-  addSubjectForClass,
   getChaptersForSubject,
   getStoredClasses,
   getSubjectsForClass,
@@ -9,6 +8,10 @@ import {
 import { normalizeCrosswordAnswer } from "../lib/crossword";
 
 export default function TambahSoal({
+  classes: suppliedClasses,
+  subjects = [],
+  questions = [],
+  onAddSubject,
   onSaveQuestion,
   onSaveQuestions,
   onCancel,
@@ -18,7 +21,9 @@ export default function TambahSoal({
   initialType = "Pilihan ganda",
   initialQuestion = null,
 }) {
-  const [classes] = useState(getStoredClasses);
+  const classes = Array.isArray(suppliedClasses)
+    ? suppliedClasses
+    : getStoredClasses();
   const defaultKelasId = String(
     classes.some((kelas) => String(kelas.id) === String(initialKelasId))
       ? initialKelasId
@@ -26,19 +31,30 @@ export default function TambahSoal({
   );
   const [kelasId, setKelasId] = useState(defaultKelasId);
   const [mapelOptions, setMapelOptions] = useState(() =>
-    getSubjectsForClass(defaultKelasId, classes)
+    getSubjectsForClass(defaultKelasId, classes, subjects, questions)
   );
   const [mapelBaru, setMapelBaru] = useState("");
   const [tambahMapel, setTambahMapel] = useState(false);
   const [formError, setFormError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
   const [scanDrafts, setScanDrafts] = useState([]);
   const [scanError, setScanError] = useState("");
   const [scanProgress, setScanProgress] = useState("");
   const [isScanning, setIsScanning] = useState(false);
   const [formData, setFormData] = useState(() => ({
-    mapel: getSubjectsForClass(defaultKelasId, classes).includes(initialMapel)
+    mapel: getSubjectsForClass(
+      defaultKelasId,
+      classes,
+      subjects,
+      questions
+    ).includes(initialMapel)
       ? initialMapel
-      : getSubjectsForClass(defaultKelasId, classes)[0] || "",
+      : getSubjectsForClass(
+          defaultKelasId,
+          classes,
+          subjects,
+          questions
+        )[0] || "",
     bab: initialBab,
     tipe: initialType,
     bloom: "C3 - Menerapkan",
@@ -72,6 +88,12 @@ export default function TambahSoal({
     },
   }));
 
+  useEffect(() => {
+    setMapelOptions(
+      getSubjectsForClass(kelasId, classes, subjects, questions)
+    );
+  }, [classes, kelasId, questions, subjects]);
+
   const handleOptionChange = (huruf, nilai) => {
     setFormData((prev) => ({
       ...prev,
@@ -83,20 +105,25 @@ export default function TambahSoal({
   };
 
   const handleChangeClass = (value) => {
-    const subjects = getSubjectsForClass(value, classes);
+    const subjectsForClass = getSubjectsForClass(
+      value,
+      classes,
+      subjects,
+      questions
+    );
     setKelasId(value);
-    setMapelOptions(subjects);
+    setMapelOptions(subjectsForClass);
     setTambahMapel(false);
     setMapelBaru("");
     setFormError("");
     setFormData((prev) => ({
       ...prev,
-      mapel: subjects[0] || "",
+      mapel: subjectsForClass[0] || "",
       bab: "",
     }));
   };
 
-  const handleSaveSubject = () => {
+  const handleSaveSubject = async () => {
     const subjectName = mapelBaru.trim();
     if (!subjectName) {
       setFormError("Nama mata pelajaran wajib diisi.");
@@ -104,12 +131,19 @@ export default function TambahSoal({
     }
 
     try {
-      const result = addSubjectForClass(kelasId, subjectName);
-      if (!result.added) {
+      if (mapelOptions.some((subject) => subject.toLocaleLowerCase() === subjectName.toLocaleLowerCase())) {
         setFormError("Mata pelajaran tersebut sudah ada di kelas ini.");
         return;
       }
-      setMapelOptions(result.subjects);
+      const savedSubject = await onAddSubject({ kelasId, nama: subjectName });
+      setMapelOptions(
+        getSubjectsForClass(
+          kelasId,
+          classes,
+          [...subjects, savedSubject],
+          questions
+        )
+      );
       setFormData((prev) => ({ ...prev, mapel: subjectName, bab: "" }));
       setMapelBaru("");
       setTambahMapel(false);
@@ -119,15 +153,25 @@ export default function TambahSoal({
     }
   };
 
-  const handleFillSample = () => {
+  const handleFillSample = async () => {
     let sampleSubject = mapelOptions.includes("Matematika")
       ? "Matematika"
       : mapelOptions[0];
     if (!sampleSubject) {
       try {
-        const result = addSubjectForClass(kelasId, "Matematika");
+        const savedSubject = await onAddSubject({
+          kelasId,
+          nama: "Matematika",
+        });
         sampleSubject = "Matematika";
-        setMapelOptions(result.subjects);
+        setMapelOptions(
+          getSubjectsForClass(
+            kelasId,
+            classes,
+            [...subjects, savedSubject],
+            questions
+          )
+        );
       } catch (error) {
         setFormError(`Mapel contoh tidak dapat disimpan: ${error.message}`);
         return;
@@ -156,7 +200,7 @@ export default function TambahSoal({
     setFormError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.teks.trim()) {
       setFormError("Teks soal wajib diisi terlebih dahulu.");
@@ -185,15 +229,22 @@ export default function TambahSoal({
     }
 
     setFormError("");
-    onSaveQuestion({
-      ...formData,
-      id: initialQuestion?.id ?? Date.now(),
-      kelasId,
-      mapel: formData.mapel.trim(),
-      bab: formData.bab.trim(),
-      durasi: Number(formData.durasi) || 30,
-      reviewed: initialQuestion?.reviewed ?? true,
-    });
+    setIsSaving(true);
+    try {
+      await onSaveQuestion({
+        ...formData,
+        id: initialQuestion?.id ?? Date.now(),
+        kelasId,
+        mapel: formData.mapel.trim(),
+        bab: formData.bab.trim(),
+        durasi: Number(formData.durasi) || 30,
+        reviewed: initialQuestion?.reviewed ?? true,
+      });
+    } catch (error) {
+      setFormError(`Soal tidak dapat disimpan: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleScanPdf = async (event) => {
@@ -247,7 +298,7 @@ export default function TambahSoal({
     );
   };
 
-  const handleSaveScannedDrafts = () => {
+  const handleSaveScannedDrafts = async () => {
     if (!kelasId || !formData.mapel.trim()) {
       setScanError("Pilih kelas dan mapel sebelum menyimpan hasil scan.");
       return;
@@ -295,8 +346,15 @@ export default function TambahSoal({
         durasi: Number(formData.durasi) || 30,
         reviewed: true,
       }));
-    onSaveQuestions(scannedQuestions);
-    setScanDrafts([]);
+    setIsSaving(true);
+    try {
+      await onSaveQuestions(scannedQuestions);
+      setScanDrafts([]);
+    } catch (error) {
+      setScanError(`Soal hasil scan tidak dapat disimpan: ${error.message}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -440,7 +498,12 @@ export default function TambahSoal({
                 className="w-full rounded-xl border border-slate-200 bg-arena-surface/60 px-3.5 py-2.5 text-sm font-medium text-arena-black focus:border-arena-blue focus:ring-2 focus:ring-arena-electric/40 outline-none"
               />
               <datalist id="bab-bank-soal">
-                {getChaptersForSubject(kelasId, formData.mapel, classes).map((bab) => (
+                {getChaptersForSubject(
+                  kelasId,
+                  formData.mapel,
+                  classes,
+                  questions
+                ).map((bab) => (
                   <option key={bab} value={bab} />
                 ))}
               </datalist>
@@ -926,18 +989,24 @@ export default function TambahSoal({
             <button
               type="button"
               onClick={handleSaveScannedDrafts}
+              disabled={isSaving}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-arena-blue via-arena-purple to-arena-blue px-6 py-2.5 text-sm font-bold text-arena-white shadow-electric transition hover:opacity-95"
             >
               <Save className="h-4 w-4 text-arena-electric" />
-              Simpan {scanDrafts.length} soal hasil scan
+              {isSaving ? "Menyimpan..." : `Simpan ${scanDrafts.length} soal hasil scan`}
             </button>
           ) : (
             <button
               type="submit"
+              disabled={isSaving}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-arena-blue via-arena-purple to-arena-blue px-6 py-2.5 text-sm font-bold text-arena-white shadow-electric transition hover:opacity-95"
             >
               <Save className="h-4 w-4 text-arena-electric" />
-              {initialQuestion ? "Simpan perubahan" : "Simpan soal"}
+              {isSaving
+                ? "Menyimpan..."
+                : initialQuestion
+                  ? "Simpan perubahan"
+                  : "Simpan soal"}
             </button>
           )}
         </div>

@@ -7,18 +7,31 @@ import {
   gabungPeserta,
   jawabSoal,
   mulaiSesi,
+  pulihkanSesiRuntime,
+  simpanSesiRuntime,
   statePeserta,
   statusSesi,
+  daftarSesiGuru,
+  perbaruiSesiGuru,
+  hapusSesiGuru,
+  ambilSnapshotSesiGuru,
 } from "../models/sesi.model.js";
 import { tambahAtauPerbaruiSiswaGame } from "../models/siswa.model.js";
+import { simpanHasilPeserta } from "../models/laporan.model.js";
+import pool from "../config/db.js";
 
-function ambilSesi(kode, res) {
-  const sesi = cariSesi(kode);
-  if (!sesi) {
-    res.status(404).json({ data: null, pesan: "Sesi game tidak ditemukan" });
+async function ambilSesi(kode, res, next) {
+  try {
+    const sesi = cariSesi(kode) ?? (await pulihkanSesiRuntime(kode));
+    if (!sesi) {
+      res.status(404).json({ data: null, pesan: "Sesi game tidak ditemukan" });
+      return null;
+    }
+    return sesi;
+  } catch (error) {
+    next(error);
     return null;
   }
-  return sesi;
 }
 
 function tokenCocok(actual, expected) {
@@ -227,10 +240,8 @@ function validasiTataLetakTts(input, questions) {
   return { entries, cells, rows, columns };
 }
 
-function createGameSession(req, res, expectedMode) {
+function createGameSession(req, res, next, expectedMode) {
   const nama = typeof req.body?.nama === "string" ? req.body.nama.trim() : "";
-  const kelasNama =
-    typeof req.body?.kelasNama === "string" ? req.body.kelasNama.trim() : "";
   const requestedMode = req.body?.mode;
   const mode =
     expectedMode === "pilihan-ganda" ? requestedMode : expectedMode ?? requestedMode;
@@ -249,10 +260,29 @@ function createGameSession(req, res, expectedMode) {
     : null;
   const durasi = Number(req.body?.durasi);
 
-  if (!nama || nama.length > 120 || !kelasNama || kelasNama.length > 100) {
+  const kelasId = Number(req.body?.kelasId);
+  const isAuthenticatedTeacher = Number.isInteger(req.guru?.id);
+  const kelasNama =
+    typeof req.body?.kelasNama === "string" ? req.body.kelasNama.trim() : "";
+  if (!nama || nama.length > 120) {
     return res.status(400).json({
       data: null,
-      pesan: "Nama sesi dan kelas wajib diisi dengan benar",
+      pesan: "Nama sesi wajib diisi dengan benar",
+    });
+  }
+  if (
+    isAuthenticatedTeacher &&
+    (!Number.isInteger(kelasId) || kelasId <= 0)
+  ) {
+    return res.status(400).json({
+      data: null,
+      pesan: "ID kelas wajib diisi dengan benar",
+    });
+  }
+  if (!isAuthenticatedTeacher && (!kelasNama || kelasNama.length > 100)) {
+    return res.status(400).json({
+      data: null,
+      pesan: "Nama kelas wajib diisi dengan benar",
     });
   }
   if (
@@ -281,15 +311,29 @@ function createGameSession(req, res, expectedMode) {
     });
   }
 
-  const sesi = buatSesi({
+  if (!isAuthenticatedTeacher) {
+    const sesi = buatSesi({
+      nama,
+      kelasId: String(req.body.kelasId ?? ""),
+      kelasNama,
+      mode,
+      durasi,
+      soal: questions,
+      crossword,
+    });
+    return kirimSesiDibuat(res, sesi);
+  }
+  return simpanSesiBaru(req, res, next, {
     nama,
-    kelasId: String(req.body.kelasId ?? ""),
-    kelasNama,
+    kelasId,
     mode,
     durasi,
-    soal: questions,
+    questions,
     crossword,
   });
+}
+
+function kirimSesiDibuat(res, sesi) {
   res.status(201).json({
     data: {
       kode: sesi.kode,
@@ -307,36 +351,72 @@ function createGameSession(req, res, expectedMode) {
   });
 }
 
-export function buatSesiGame(req, res) {
-  return createGameSession(req, res);
+async function simpanSesiBaru(req, res, next, data) {
+  try {
+    const [classes] = await pool.execute(
+      "SELECT id, nama FROM kelas WHERE id = ? AND guru_id = ? LIMIT 1",
+      [data.kelasId, req.guru.id]
+    );
+    if (!classes.length) {
+      return res.status(404).json({ data: null, pesan: "Kelas tidak ditemukan" });
+    }
+
+    const sesi = buatSesi({
+      guruId: req.guru.id,
+      nama: data.nama,
+      kelasId: String(data.kelasId),
+      kelasNama: classes[0].nama,
+      mode: data.mode,
+      durasi: data.durasi,
+      soal: data.questions,
+      crossword: data.crossword,
+    });
+    await simpanSesiRuntime(sesi);
+    kirimSesiDibuat(res, sesi);
+  } catch (error) {
+    next(error);
+  }
 }
 
-export function buatSesiPilihanGanda(req, res) {
-  return createGameSession(req, res, "pilihan-ganda");
+export function buatSesiGame(req, res, next) {
+  return createGameSession(req, res, next);
 }
 
-export function buatSesiEsai(req, res) {
-  return createGameSession(req, res, "essay");
+export function buatSesiPilihanGanda(req, res, next) {
+  return createGameSession(req, res, next, "pilihan-ganda");
 }
 
-export function buatSesiTts(req, res) {
-  return createGameSession(req, res, "crossword");
+export function buatSesiEsai(req, res, next) {
+  return createGameSession(req, res, next, "essay");
 }
 
-export function buatSesiSpinning(req, res) {
-  return createGameSession(req, res, "spinning");
+export function buatSesiTts(req, res, next) {
+  return createGameSession(req, res, next, "crossword");
 }
 
-export function getStatusSesi(req, res) {
-  const sesi = ambilSesi(req.params.kode, res);
+export function buatSesiSpinning(req, res, next) {
+  return createGameSession(req, res, next, "spinning");
+}
+
+export async function getStatusSesi(req, res, next) {
+  const sesi = await ambilSesi(req.params.kode, res, next);
   if (!sesi) return;
+  const statusSebelumnya = sesi.status;
+  const status = statusSesi(sesi);
+  if (status !== statusSebelumnya) {
+    try {
+      await simpanSesiRuntime(sesi);
+    } catch (error) {
+      return next(error);
+    }
+  }
   res.json({
     data: {
       kode: sesi.kode,
       nama: sesi.nama,
       kelasId: sesi.kelasId,
       kelasNama: sesi.kelasNama,
-      status: statusSesi(sesi),
+      status,
       mulaiPada: sesi.mulaiPada,
       durasi: sesi.durasi,
       mode: sesi.mode,
@@ -347,14 +427,14 @@ export function getStatusSesi(req, res) {
   });
 }
 
-export function getPesertaSesi(req, res) {
-  const sesi = ambilSesi(req.params.kode, res);
+export async function getPesertaSesi(req, res, next) {
+  const sesi = await ambilSesi(req.params.kode, res, next);
   if (!sesi || !validasiHost(req, res, sesi)) return;
   res.json({ data: daftarPeserta(sesi), pesan: "Daftar peserta berhasil diambil" });
 }
 
-export function gabungSesi(req, res) {
-  const sesi = ambilSesi(req.params.kode, res);
+export async function gabungSesi(req, res, next) {
+  const sesi = await ambilSesi(req.params.kode, res, next);
   if (!sesi) return;
   const nama = typeof req.body?.nama === "string" ? req.body.nama.trim() : "";
   const nis = typeof req.body?.nis === "string" ? req.body.nis.trim() : "";
@@ -365,19 +445,27 @@ export function gabungSesi(req, res) {
     });
   }
 
-  const peserta = gabungPeserta(sesi, nama, nis);
-  if (peserta.error) {
+  const joinResult = gabungPeserta(sesi, nama, nis);
+  if (joinResult.error) {
     return res.status(sesi.status === "menunggu" ? 409 : 423).json({
       data: null,
-      pesan: peserta.error,
+      pesan: joinResult.error,
     });
   }
-  tambahAtauPerbaruiSiswaGame({
-    kelasId: sesi.kelasId,
-    nama: peserta.nama,
-    nis: peserta.nis,
-  });
-  res.status(201).json({
+  const peserta = joinResult.peserta ?? joinResult;
+  try {
+    await tambahAtauPerbaruiSiswaGame({
+      guruId: sesi.guruId,
+      kelasId: sesi.kelasId,
+      nama: peserta.nama,
+      nis: peserta.nis,
+    });
+    await simpanSesiRuntime(sesi);
+  } catch (error) {
+    if (!joinResult.reused) sesi.peserta.delete(peserta.id);
+    return next(error);
+  }
+  res.status(joinResult.reused ? 200 : 201).json({
     data: {
       id: peserta.id,
       token: peserta.token,
@@ -390,8 +478,8 @@ export function gabungSesi(req, res) {
   });
 }
 
-export function mulaiSesiGame(req, res) {
-  const sesi = ambilSesi(req.params.kode, res);
+export async function mulaiSesiGame(req, res, next) {
+  const sesi = await ambilSesi(req.params.kode, res, next);
   if (!sesi || !validasiHost(req, res, sesi)) return;
   if (!mulaiSesi(sesi)) {
     return res.status(409).json({
@@ -402,25 +490,39 @@ export function mulaiSesiGame(req, res) {
           : "Sesi sudah dimulai",
     });
   }
+  try {
+    await simpanSesiRuntime(sesi);
+  } catch (error) {
+    return next(error);
+  }
   res.json({
     data: { status: sesi.status, mulaiPada: sesi.mulaiPada },
     pesan: "Game dimulai dalam 5 detik",
   });
 }
 
-export function getStatePeserta(req, res) {
-  const sesi = ambilSesi(req.params.kode, res);
+export async function getStatePeserta(req, res, next) {
+  const sesi = await ambilSesi(req.params.kode, res, next);
   if (!sesi) return;
   const peserta = validasiPeserta(req, res, sesi);
   if (!peserta) return;
+  const statusSebelumnya = sesi.status;
+  statusSesi(sesi);
+  if (statusSebelumnya !== sesi.status) {
+    try {
+      await simpanSesiRuntime(sesi);
+    } catch (error) {
+      return next(error);
+    }
+  }
   res.json({
     data: statePeserta(sesi, peserta),
     pesan: "Status permainan berhasil diambil",
   });
 }
 
-export function kirimJawaban(req, res) {
-  const sesi = ambilSesi(req.params.kode, res);
+export async function kirimJawaban(req, res, next) {
+  const sesi = await ambilSesi(req.params.kode, res, next);
   if (!sesi) return;
   const peserta = validasiPeserta(req, res, sesi);
   if (!peserta) return;
@@ -435,5 +537,270 @@ export function kirimJawaban(req, res) {
   if (result.error) {
     return res.status(result.status).json({ data: null, pesan: result.error });
   }
+  try {
+    if (peserta.selesai) await simpanHasilPeserta(sesi, peserta);
+    await simpanSesiRuntime(sesi);
+  } catch (error) {
+    return next(error);
+  }
   res.json({ data: result, pesan: "Jawaban berhasil dikirim" });
+}
+
+export async function getDaftarSesi(req, res, next) {
+  try {
+    const daftar = await daftarSesiGuru(req.guru.id);
+    res.json({
+      data: daftar,
+      pesan: "Daftar sesi game berhasil diambil",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateSesi(req, res, next) {
+  try {
+    const kode = String(req.params.kode ?? "");
+    if (!/^\d{6}$/.test(kode)) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Kode sesi tidak valid",
+      });
+    }
+    const nama =
+      typeof req.body?.nama === "string" ? req.body.nama.trim() : "";
+    const kelasId = Number(req.body?.kelasId);
+    const durasi = Number(req.body?.durasi);
+    const mode =
+      typeof req.body?.mode === "string" ? req.body.mode : undefined;
+    const soal = Array.isArray(req.body?.soal)
+      ? req.body.soal
+      : undefined;
+    const crossword =
+      req.body?.crossword === null ||
+      (req.body?.crossword && typeof req.body.crossword === "object")
+        ? req.body.crossword
+        : undefined;
+    const resetForReplay = req.body?.resetForReplay === true;
+    const existing = await ambilSnapshotSesiGuru(req.guru.id, kode);
+    if (!existing) {
+      return res.status(404).json({
+        data: null,
+        pesan: "Sesi game tidak ditemukan",
+      });
+    }
+    const nextMode = mode ?? existing.mode;
+    if (
+      !["speed-clash", "territory-grid", "essay", "crossword", "spinning"].includes(
+        nextMode
+      )
+    ) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Mode sesi tidak valid",
+      });
+    }
+    if (!nama || nama.length > 120) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Nama sesi tidak valid",
+      });
+    }
+    if (!Number.isInteger(kelasId) || kelasId <= 0) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Kelas sesi tidak valid",
+      });
+    }
+    const [kelas] = await pool.execute(
+      "SELECT id, nama FROM kelas WHERE id = ? AND guru_id = ? LIMIT 1",
+      [kelasId, req.guru.id]
+    );
+    if (!kelas.length) {
+      return res.status(404).json({
+        data: null,
+        pesan: "Kelas tidak ditemukan",
+      });
+    }
+    if (!Number.isInteger(durasi) || durasi <= 0 || durasi > 3600) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Durasi soal tidak valid",
+      });
+    }
+    const normalizedQuestions =
+      soal === undefined ? undefined : validasiPertanyaan(soal, nextMode);
+    if (soal !== undefined && !normalizedQuestions) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Daftar soal tidak sesuai dengan mode sesi",
+      });
+    }
+    const normalizedCrossword =
+      nextMode === "crossword" && normalizedQuestions
+        ? validasiTataLetakTts(crossword, normalizedQuestions)
+        : null;
+    if (
+      nextMode === "crossword" &&
+      normalizedQuestions &&
+      (!normalizedCrossword ||
+        normalizedCrossword.entries.length !== normalizedQuestions.length)
+    ) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Tata letak teka-teki silang tidak valid",
+      });
+    }
+    const updated = await perbaruiSesiGuru(req.guru.id, kode, {
+      nama,
+      kelasId: String(kelasId),
+      kelasNama: kelas[0].nama,
+      durasi,
+      mode: nextMode,
+      soal: normalizedQuestions ?? soal,
+      crossword:
+        nextMode !== "crossword"
+          ? null
+          : normalizedCrossword ??
+            (normalizedQuestions ? crossword : undefined),
+      resetForReplay,
+    });
+    res.json({
+      data: updated,
+      pesan: "Sesi game berhasil diperbarui",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteSesi(req, res, next) {
+  try {
+    const kode = String(req.params.kode ?? "");
+    if (!/^\d{6}$/.test(kode)) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Kode sesi tidak valid",
+      });
+    }
+    await hapusSesiGuru(req.guru.id, kode);
+    res.json({
+      data: { kode },
+      pesan: "Sesi game berhasil dihapus",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getDetailSesi(req, res, next) {
+  try {
+    const kode = String(req.params.kode ?? "");
+    if (!/^\d{6}$/.test(kode)) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Kode sesi tidak valid",
+      });
+    }
+    const snapshot = await ambilSnapshotSesiGuru(req.guru.id, kode);
+    if (!snapshot) {
+      return res.status(404).json({
+        data: null,
+        pesan: "Sesi game tidak ditemukan",
+      });
+    }
+    res.json({
+      data: {
+        kode: snapshot.kode,
+        nama: snapshot.nama,
+        kelasId: snapshot.kelasId,
+        kelasNama: snapshot.kelasNama,
+        mode: snapshot.mode,
+        durasi: snapshot.durasi,
+        status: snapshot.status,
+        dibuatPada: snapshot.dibuatPada,
+        mulaiPada: snapshot.mulaiPada,
+        crossword: snapshot.crossword,
+        soal: snapshot.soal,
+        peserta: (snapshot.peserta ?? []).map((peserta) => ({
+          id: peserta.id,
+          nama: peserta.nama,
+          nis: peserta.nis,
+          skor: peserta.skor,
+          selesai: peserta.selesai,
+          jawaban: peserta.jawaban,
+        })),
+      },
+      pesan: "Detail sesi game berhasil diambil",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getHostSesi(req, res, next) {
+  try {
+    const kode = String(req.params.kode ?? "");
+    if (!/^\d{6}$/.test(kode)) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Kode sesi tidak valid",
+      });
+    }
+    const snapshot = await ambilSnapshotSesiGuru(req.guru.id, kode);
+    if (!snapshot) {
+      return res.status(404).json({
+        data: null,
+        pesan: "Sesi game tidak ditemukan",
+      });
+    }
+    res.json({
+      data: {
+        kode: snapshot.kode,
+        hostToken: snapshot.hostToken,
+        status: snapshot.status,
+      },
+      pesan: "Akses host sesi berhasil diambil",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function restartSesi(req, res, next) {
+  try {
+    const kode = String(req.params.kode ?? "");
+    if (!/^\d{6}$/.test(kode)) {
+      return res.status(400).json({
+        data: null,
+        pesan: "Kode sesi tidak valid",
+      });
+    }
+    const snapshot = await ambilSnapshotSesiGuru(req.guru.id, kode);
+    if (!snapshot) {
+      return res.status(404).json({
+        data: null,
+        pesan: "Sesi game tidak ditemukan",
+      });
+    }
+    if (snapshot.status !== "selesai") {
+      return res.status(409).json({
+        data: null,
+        pesan: "Hanya sesi yang sudah selesai yang dapat dimainkan lagi",
+      });
+    }
+    const updated = await perbaruiSesiGuru(req.guru.id, kode, {
+      nama: snapshot.nama,
+      kelasId: String(snapshot.kelasId),
+      kelasNama: snapshot.kelasNama,
+      durasi: snapshot.durasi,
+      resetForReplay: true,
+    });
+    res.json({
+      data: { ...updated, hostToken: snapshot.hostToken },
+      pesan: "Sesi siap dimainkan kembali",
+    });
+  } catch (error) {
+    next(error);
+  }
 }

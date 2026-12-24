@@ -6,6 +6,17 @@ function getApiBaseUrl() {
 
 export async function gameApi(path, options = {}) {
   const headers = new Headers(options.headers || {});
+  try {
+    const storedAuth = JSON.parse(
+      sessionStorage.getItem("asalink_arena_auth") ?? "null"
+    );
+    if (storedAuth?.token) {
+      headers.set("Authorization", `Bearer ${storedAuth.token}`);
+    }
+  } catch {
+    // Unauthenticated requests, such as login, do not have a stored token.
+  }
+
   let body = options.body;
   if (body !== undefined) {
     headers.set("Content-Type", "application/json");
@@ -21,7 +32,7 @@ export async function gameApi(path, options = {}) {
     });
   } catch {
     throw new Error(
-      `Server game tidak dapat dihubungi di ${getApiBaseUrl()}. Jalankan backend dengan "cd backend; npm run dev".`
+      `Server API tidak dapat dihubungi di ${getApiBaseUrl()}. Jalankan backend dengan "cd backend; npm run dev".`
     );
   }
   const payload = await response.json();
